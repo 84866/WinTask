@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>WinTask · 批处理运行结束邮件通知 · 界面设计效果图</title>
+<style>
+  :root{
+    /* 暗色（程序默认，取自 theme.py 暗色令牌） */
+    --bg:#0B1220; --surface:#131C2E; --subtle:#0F1828; --border:#22304A;
+    --text:#E8EDF5; --text2:#98A5B9; --text3:#6B7A90;
+    --primary:#3B82F6; --primary-soft:#16243C;
+    --ok:#34D399; --warn:#FBBF24; --danger:#DC2626; --danger-soft:#2A1620;
+    --row:44px; --r-ctl:6px; --r-card:8px; --r-dlg:10px;
+    --fs-title:20px; --fs-sec:16px; --fs-body:14px; --fs-hint:12px; --fs-micro:11px;
+  }
+  body.light{
+    --bg:#F5F6F8; --surface:#FFFFFF; --subtle:#F8FAFC; --border:#E6E8EC;
+    --text:#0F172A; --text2:#5B6577; --text3:#98A1B0;
+    --primary:#2563EB; --primary-soft:#EFF6FF;
+    --ok:#16A34A; --warn:#D97706; --danger:#DC2626; --danger-soft:#FEF2F2;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--bg);color:var(--text);
+    font-family:"Segoe UI",system-ui,"Microsoft YaHei",sans-serif;font-size:var(--fs-body);}
+  .topbar{display:flex;align-items:center;justify-content:space-between;
+    padding:10px 16px;border-bottom:1px solid var(--border);background:var(--surface);}
+  .topbar .t{font-size:var(--fs-sec);font-weight:600;}
+  .topbar .sub{font-size:var(--fs-hint);color:var(--text3);margin-left:8px;font-weight:400;}
+  .themebtn{background:var(--primary-soft);color:var(--primary);border:1px solid var(--border);
+    border-radius:var(--r-ctl);padding:6px 12px;cursor:pointer;font-size:var(--fs-hint);}
+  .wrap{display:flex;gap:20px;padding:20px;align-items:flex-start;flex-wrap:wrap;}
+  /* ---- 弹窗模拟 ---- */
+  .dlg{width:720px;max-width:100%;background:var(--surface);border:1px solid var(--border);
+    border-radius:var(--r-dlg);box-shadow:0 18px 50px rgba(0,0,0,.45);overflow:hidden;}
+  .dlg-head{display:flex;align-items:center;justify-content:space-between;
+    padding:16px 24px;border-bottom:1px solid var(--border);}
+  .dlg-head .h{font-size:var(--fs-sec);font-weight:600;}
+  .dlg-head .x{color:var(--text3);font-size:18px;}
+  .dlg-body{padding:14px 24px 8px;max-height:calc(100vh - 220px);overflow:auto;}
+  .dlg-foot{display:flex;justify-content:flex-end;gap:10px;padding:14px 24px;
+    border-top:1px solid var(--border);background:var(--subtle);}
+  .field{display:grid;grid-template-columns:96px 1fr;align-items:center;min-height:var(--row);gap:8px;}
+  .field>label{text-align:right;color:var(--text2);font-size:var(--fs-body);}
+  .field .full{grid-column:1 / -1;}
+  .divider{height:1px;background:var(--border);margin:12px 0;}
+  .entry{background:var(--subtle);border:1px solid var(--border);border-radius:var(--r-ctl);
+    color:var(--text);padding:8px 10px;font-size:var(--fs-body);width:100%;}
+  .entry:focus{outline:none;border-color:var(--primary);}
+  .hint{color:var(--text3);font-size:var(--fs-hint);}
+  .chip{display:inline-flex;align-items:center;gap:6px;background:var(--primary-soft);
+    color:var(--primary);border:1px solid var(--border);border-radius:20px;
+    padding:3px 10px;font-size:var(--fs-micro);cursor:pointer;margin:2px 4px 2px 0;}
+  .chip:hover{border-color:var(--primary);}
+  /* 开关 */
+  .sw{position:relative;width:42px;height:24px;flex:0 0 auto;}
+  .sw input{opacity:0;width:0;height:0;}
+  .sw .track{position:absolute;inset:0;background:var(--border);border-radius:20px;transition:.18s;}
+  .sw .knob{position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;
+    background:#fff;transition:.18s;}
+  .sw input:checked + .track{background:var(--primary);}
+  .sw input:checked + .track + .knob{transform:translateX(18px);}
+  .switchrow{display:flex;align-items:center;gap:10px;}
+  .switchrow .lbl{font-size:var(--fs-body);}
+  .switchrow .desc{color:var(--text3);font-size:var(--fs-hint);}
+  /* 下拉 */
+  .dd{position:relative;}
+  .dd select{appearance:none;background:var(--subtle);border:1px solid var(--border);
+    color:var(--text);border-radius:var(--r-ctl);padding:8px 30px 8px 10px;font-size:var(--fs-body);width:100%;}
+  .dd::after{content:"▾";position:absolute;right:10px;top:50%;transform:translateY(-50%);
+    color:var(--text3);pointer-events:none;}
+  /* 通知块（展开态） */
+  .notify-band{background:var(--subtle);border:1px solid var(--border);border-radius:var(--r-card);
+    padding:12px 16px;margin-top:8px;}
+  .notify-band.on{border-color:var(--primary);}
+  .sub-toggle{display:flex;gap:24px;align-items:center;margin:10px 0 4px;padding-left:20px;}
+  .sub-toggle .it{display:flex;align-items:center;gap:8px;}
+  /* 嵌套「完成通知设置」面板 */
+  .complete-panel{margin-top:10px;padding:12px 14px;border-left:3px solid var(--primary);
+    background:var(--surface);border-radius:0 var(--r-card) var(--r-card) 0;}
+  .warnbox{display:flex;gap:8px;align-items:flex-start;background:var(--danger-soft);
+    border:1px solid var(--danger);border-radius:var(--r-ctl);padding:8px 10px;
+    color:var(--danger);font-size:var(--fs-hint);margin:8px 0;}
+  .stepper{display:inline-flex;align-items:center;border:1px solid var(--border);
+    border-radius:var(--r-ctl);overflow:hidden;background:var(--subtle);}
+  .stepper button{background:none;border:none;color:var(--text);width:30px;height:30px;cursor:pointer;font-size:16px;}
+  .stepper input{width:54px;text-align:center;border:none;background:none;color:var(--text);font-size:var(--fs-body);}
+  .btn{border-radius:var(--r-ctl);padding:8px 16px;font-size:var(--fs-body);cursor:pointer;border:1px solid var(--border);}
+  .btn.ghost{background:transparent;color:var(--text2);}
+  .btn.primary{background:var(--primary);color:#fff;border-color:var(--primary);}
+  textarea.entry{resize:vertical;min-height:120px;font-family:"Consolas",monospace;font-size:var(--fs-hint);line-height:1.5;}
+  /* ---- 预览面板 ---- */
+  .preview{width:380px;max-width:100%;background:var(--surface);border:1px solid var(--border);
+    border-radius:var(--r-dlg);padding:0;overflow:hidden;}
+  .preview .ph{padding:12px 16px;border-bottom:1px solid var(--border);font-weight:600;font-size:var(--fs-sec);
+    display:flex;align-items:center;gap:8px;}
+  .preview .pc{padding:16px;}
+  .mail{padding:16px;border-radius:var(--r-card);background:var(--subtle);border:1px solid var(--border);}
+  .mail .ms{font-weight:600;font-size:var(--fs-body);margin-bottom:10px;word-break:break-all;}
+  .mail .mb{white-space:pre-wrap;font-size:var(--fs-hint);color:var(--text2);line-height:1.6;
+    font-family:"Consolas",monospace;}
+  .pill{display:inline-block;padding:2px 8px;border-radius:20px;font-size:var(--fs-micro);}
+  .pill.ok{background:var(--primary-soft);color:var(--ok);border:1px solid var(--ok);}
+  .pill.skip{background:var(--subtle);color:var(--text3);border:1px solid var(--border);}
+  /* 设计说明 */
+  .notes{margin:0 20px 40px;}
+  details{border:1px solid var(--border);border-radius:var(--r-card);background:var(--surface);margin-top:12px;}
+  details>summary{padding:12px 16px;cursor:pointer;font-weight:600;font-size:var(--fs-sec);}
+  details .cnt{padding:0 16px 16px;}
+  table{width:100%;border-collapse:collapse;font-size:var(--fs-hint);}
+  th,td{border:1px solid var(--border);padding:6px 8px;text-align:left;vertical-align:top;}
+  th{background:var(--subtle);color:var(--text2);}
+  code{background:var(--subtle);padding:1px 5px;border-radius:4px;font-size:var(--fs-micro);color:var(--primary);}
+  .k{color:var(--primary);}
+  .ok{color:var(--ok);} .warn{color:var(--warn);}
+</style>
+</head>
+<body class="dark">
+<div class="topbar">
+  <div><span class="t">WinTask</span><span class="sub">批处理运行结束 → 邮件通知 · 界面设计效果图（功能级增量设计）</span></div>
+  <button class="themebtn" onclick="document.body.classList.toggle('light')">切换 浅/暗 主题</button>
+</div>
+
+<div class="wrap">
+  <!-- ============ 弹窗模拟 ============ -->
+  <div class="dlg">
+    <div class="dlg-head">
+      <span class="h">编辑任务 — 夜间备份批处理</span>
+      <span class="x">✕</span>
+    </div>
+    <div class="dlg-body">
+      <!-- 基础字段（示意，重点在下方通知块） -->
+      <div class="field"><label>任务名称</label><input class="entry" value="夜间备份批处理" /></div>
+      <div class="field"><label>动作</label>
+        <div class="dd"><select><option>启动</option><option>停止</option><option>终止进程</option><option>显示提醒</option></select></div>
+      </div>
+      <div class="field"><label>程序/脚本</label><input class="entry" value="D:\scripts\nightly_backup.bat" /></div>
+      <div class="field"><label>参数</label><input class="entry" value="--full --compress" /></div>
+      <div class="divider"></div>
+
+      <!-- ===== 执行后邮件通知（展开态） ===== -->
+      <div class="field">
+        <label>邮件通知</label>
+        <div class="switchrow">
+          <span class="lbl">执行后邮件通知</span>
+          <label class="sw"><input type="checkbox" checked /><span class="track"></span><span class="knob"></span></label>
+          <span class="desc">开启后展开收件人与子选项</span>
+        </div>
+      </div>
+
+      <div class="notify-band on">
+        <div class="sub-toggle">
+          <div class="it"><span class="lbl">执行开始时通知</span>
+            <label class="sw"><input type="checkbox" checked /><span class="track"></span><span class="knob"></span></label></div>
+          <div class="it"><span class="lbl">执行完成后通知</span>
+            <label class="sw"><input type="checkbox" id="completeOn" checked /><span class="track"></span><span class="knob"></span></label></div>
+        </div>
+        <div class="field" style="margin-top:6px;"><label>收件人</label>
+          <input class="entry" placeholder="留空用设置中的默认收件人" value="ops@example.com" /></div>
+
+        <!-- ===== 新增：完成通知设置（依赖「完成后通知」开启） ===== -->
+        <div class="complete-panel" id="completePanel">
+          <div class="switchrow" style="margin-bottom:10px;">
+            <span class="lbl">⏳ 等待程序运行结束再通知</span>
+            <label class="sw"><input type="checkbox" id="waitOn" checked /><span class="track"></span><span class="knob"></span></label>
+            <span class="desc">关闭=启动即通知（旧行为）；开启=进程退出后发「完成」</span>
+          </div>
+
+          <div class="field"><label>触发条件</label>
+            <div class="dd"><select id="cond">
+              <option value="always">总是发送</option>
+              <option value="success">仅成功（退出码 0）</option>
+              <option value="fail">仅失败（退出码 ≠ 0）</option>
+            </select></div>
+          </div>
+
+          <div class="field" style="align-items:start;"><label>主题模板</label>
+            <input class="entry" id="subjTpl" value="[WinTask] {name} 执行完成（退出码 {exit_code}）" /></div>
+
+          <div class="field" style="align-items:start;"><label>正文模板</label>
+            <textarea class="entry" id="bodyTpl">WinTask 运行结束通知
+任务名称：{name}
+动作：{action}
+退出码：{exit_code}
+耗时：{duration}
+执行时间：{time}
+计算机：DESKTOP-7F2K
+{stdout}</textarea>
+          </div>
+
+          <div class="switchrow" style="margin:8px 0;"><span class="lbl">捕获程序输出</span>
+            <label class="sw"><input type="checkbox" id="capOn" checked /><span class="track"></span><span class="knob"></span></label>
+            <span class="desc">读取 stdout/stderr，截取末尾行写入邮件</span>
+          </div>
+          <div class="field"><label>末尾行数</label>
+            <span class="stepper"><button onclick="step(-10)">−</button><input id="tailN" value="50" /><button onclick="step(10)">＋</button></span>
+            <span class="hint" style="margin-left:8px;">行（仅嵌入邮件，不写盘）</span>
+          </div>
+          <div class="field"><label>存为日志</label>
+            <input class="entry" id="logPath" placeholder="可选：D:\logs\{name}_{time}.log（留空不落盘）" value="D:\logs\nightly_backup_{time}.log" /></div>
+
+          <div style="margin-top:8px;">
+            <span class="hint">可用变量（点击插入）：</span><br/>
+            <span class="chip" data-v="{name}">{name}</span>
+            <span class="chip" data-v="{action}">{action}</span>
+            <span class="chip" data-v="{exit_code}">{exit_code}</span>
+            <span class="chip" data-v="{duration}">{duration}</span>
+            <span class="chip" data-v="{time}">{time}</span>
+            <span class="chip" data-v="{stdout}">{stdout}</span>
+            <span class="chip" data-v="{stdout_file}">{stdout_file}</span>
+          </div>
+          <div class="warnbox">⚠ 「触发条件 = 仅失败」时，若退出码为 0 则本封邮件不发送；预览中会用灰色「跳过」标记提示。</div>
+        </div>
+      </div>
+    </div>
+    <div class="dlg-foot">
+      <button class="btn ghost">取消</button>
+      <button class="btn primary">保存任务</button>
+    </div>
+  </div>
+
+  <!-- ============ 实时预览 ============ -->
+  <div class="preview">
+    <div class="ph">📧 实际发送效果预览</div>
+    <div class="pc">
+      <div style="margin-bottom:10px;">
+        本次模拟：退出码 <b id="rcLabel" class="ok">0</b> ·
+        条件 <b id="condLabel">总是发送</b> ·
+        <span id="skipPill" class="pill ok" style="display:none;">本配置下跳过发送</span>
+      </div>
+      <div class="mail">
+        <div class="ms" id="pvSubj"></div>
+        <div class="mb" id="pvBody"></div>
+      </div>
+      <div class="hint" style="margin-top:10px;">预览随上方模板 / 开关实时更新。点击变量胶囊可插入到当前光标所在模板框。</div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 设计说明（功能级增量骨架） ============ -->
+<div class="notes">
+<details open>
+  <summary>① 诊断 — 现状里已有什么、缺什么</summary>
+  <div class="cnt">
+    <p><b>已有（代码实证）：</b></p>
+    <ul>
+      <li>邮件通知器 <code>notifier.py</code> 的 <code>EmailNotifier.notify(task, stage, success, detail)</code>（第 351 行）已支持 <code>start</code>/<code>complete</code> 两阶段、<code>success</code> 与 <code>detail</code>；<code>build_message</code>（第 306 行）已拼装主题/正文。</li>
+      <li>对话框通知区块 <code>task_scheduler.py</code> 第 1489–1515 行已有「执行后邮件通知 / 开始时 / 完成后 / 收件人」开关与输入框。</li>
+      <li>执行器 <code>executor.py</code> 的 <code>_fire</code>（第 49 行）在动作返回后立即触发 <code>complete</code> 通知（第 73–74 行）。</li>
+    </ul>
+    <p><b>缺什么（核心缺口）：</b></p>
+    <ul>
+      <li><span class="warn">缺口 1 — 「完成」时机不对：</span><code>_start_program</code>（第 284–304 行）用 <code>subprocess.Popen</code> <b>非阻塞</b>启动，<code>_execute_action</code>（第 374–384 行）立即返回 <code>已启动 (PID=...)</code>。于是「执行完成后通知」实际是<b>启动即通知</b>，批处理还在跑就发信了。</li>
+      <li><span class="warn">缺口 2 — 拿不到运行结果：</span>没有捕获退出码 / 耗时 / 输出，邮件里无法体现「批处理到底成功没、跑了多久、报了什么错」。</li>
+      <li><span class="warn">缺口 3 — 无法按结果筛发：</span>没有「仅失败才发」「仅成功才发」这类条件，运维只想在失败时收告警做不到。</li>
+    </ul>
+  </div>
+</details>
+
+<details>
+  <summary>② 数据模型 — 新增配置键（tasks.json）</summary>
+  <div class="cnt">
+    <table>
+      <tr><th>键</th><th>类型</th><th>默认</th><th>说明 / 兼容性</th></tr>
+      <tr><td><code>wait_for_exit</code></td><td>bool</td><td class="k">待确认（推荐 True）</td><td>「启动」动作是否等待子进程退出。False=旧行为（启动即通知）。新增键，老任务缺省按下方「待确认」处理。</td></tr>
+      <tr><td><code>complete_notify_cond</code></td><td>enum</td><td><code>"always"</code></td><td><code>always</code> / <code>success</code> / <code>fail</code>。仅影响 <code>complete</code> 阶段是否发送。</td></tr>
+      <tr><td><code>mail_subject_tpl</code></td><td>str</td><td>见效果图</td><td>主题模板，支持 {name}{action}{exit_code}{duration}{time}{stdout}{stdout_file}。</td></tr>
+      <tr><td><code>mail_body_tpl</code></td><td>str</td><td>见效果图</td><td>正文模板，同上占位符。</td></tr>
+      <tr><td><code>capture_output</code></td><td>bool</td><td><code>True</code></td><td>是否捕获 stdout/stderr 供邮件嵌入。</td></tr>
+      <tr><td><code>capture_tail</code></td><td>int</td><td><code>50</code></td><td>嵌入邮件的末尾行数（防超长）。</td></tr>
+      <tr><td><code>output_log_path</code></td><td>str</td><td><code>""</code></td><td>可选：完整输出落盘路径，支持 {name}{time} 占位符；空=不落盘。</td></tr>
+      <tr><td><code>run_timeout</code></td><td>int</td><td><code>0</code></td><td>等待超时（秒），0=不限；超时按失败处理并附 detail。</td></tr>
+    </table>
+    <p class="hint">兼容性：全部为<b>新增可选键</b>，旧任务缺省走现有行为（<code>notify_on_complete</code> 仍控制总开关）。<code>build_message</code> 在模板为空时回退现有格式，测试 <code>tests/test_email.py</code> 不受影响。</p>
+  </div>
+</details>
+
+<details>
+  <summary>③ 等待架构 — 为什么不能简单 proc.wait()</summary>
+  <div class="cnt">
+    <p>执行器是<b>单条 daemon 线程 + 1 秒轮询</b>（<code>TaskExecutor.run</code>，第 128 行）。若在 <code>_fire</code> 内直接 <code>proc.wait()</code>，会<b>阻塞整个调度循环</b>，期间所有任务都不会触发。</p>
+    <p><b>正确设计：每跑一次「启动」任务，派生一个独立的完成监听线程</b>（daemon）：</p>
+    <ul>
+      <li><code>_start_program</code> 改返回 <code>Popen</code> 对象（现有已记 PID，补一句返回 proc 即可）；</li>
+      <li>监听线程内 <code>proc.wait(timeout=run_timeout)</code> → 得到 <code>returncode</code> 与耗时；</li>
+      <li>若 <code>capture_output</code>：以 <code>stdout=PIPE, stderr=STDOUT</code> 启动，线程内读末尾 <code>capture_tail</code> 行；可选落盘 <code>output_log_path</code>；</li>
+      <li>退出后按 <code>complete_notify_cond</code> 判定是否调用 <code>on_notify(task,"complete", rc==0, detail)</code>，并写运行历史 / 失败气泡；</li>
+      <li><code>wait_for_exit=False</code> 时维持旧路径：启动即发「完成」（保持向后兼容）。</li>
+    </ul>
+    <p class="hint">监听线程是 daemon，程序退出即终止；长任务中途关闭程序则邮件不补发（属可接受范围，文档注明）。</p>
+  </div>
+</details>
+
+<details>
+  <summary>④ 改动点逐行对照（接口兼容性）</summary>
+  <div class="cnt">
+    <table>
+      <tr><th>文件</th><th>改动</th><th>兼容性</th></tr>
+      <tr><td><code>executor.py</code></td><td><code>_start_program</code> 返回 proc；新增 <code>_watch_completion(task, proc, ...)</code> 线程；<code>_fire</code> 在「启动」动作按 <code>wait_for_exit</code> 分流</td><td>内部改动；<code>on_notify</code> 签名不变（detail 携带退出码/输出尾）</td></tr>
+      <tr><td><code>notifier.py</code></td><td><code>build_message</code> 增加 <code>subject_tpl/body_tpl/exit_code/duration/stdout_tail</code> 形参（默认 None 回退旧逻辑）；新增 <code>notify_complete(task, rc, dur, tail)</code></td><td><b>向后兼容</b>：旧 4 参调用仍可用</td></tr>
+      <tr><td><code>task_scheduler.py</code></td><td>通知区块新增「完成通知设置」子面板（等待开关 / 条件 / 模板 / 捕获）；保存时写 7 个新键；加载时回显</td><td>新增 UI，不改现有控件 id</td></tr>
+    </table>
+  </div>
+</details>
+
+<details>
+  <summary>⑤ 验收清单（可勾选）</summary>
+  <div class="cnt">
+    <ul>
+      <li>□ 开启「等待运行结束」后，邮件在批处理真正退出后才收到（非启动瞬间）</li>
+      <li>□ 退出码 0 → 邮件标「成功」；非 0 → 标「失败」并附 detail</li>
+      <li>□ 「仅失败」条件：退出码 0 时不发信；「仅成功」反之</li>
+      <li>□ 捕获输出：邮件含末尾 N 行；落盘路径生成正确文件</li>
+      <li>□ 长任务（>1 分钟）期间调度循环仍正常触发其它任务（监听线程不阻塞）</li>
+      <li>□ 模板占位符全部正确替换；缺省模板下旧格式测试仍通过</li>
+      <li>□ <code>run_timeout>0</code> 时超时按失败处理并附超时说明</li>
+    </ul>
+  </div>
+</details>
+
+<details>
+  <summary>⑥ 待确认（产品决策，附推荐）</summary>
+  <div class="cnt">
+    <ul>
+      <li><b>wait_for_exit 默认值</b>：推荐 <code>True</code>（新任务即按"运行结束"语义，正是本需求）。风险：升级后老任务的「完成」邮件会从"启动即发"变成"退出后才发"。可在升级时仅对新任务默认 True、老任务保持 False。</li>
+      <li><b>退出码语义</b>：是否把"退出码≠0"一律视为失败（含发失败气泡）？推荐是。</li>
+      <li><b>run_timeout 默认</b>：推荐 0（不限）。批处理一般是短时，但备份类可能很长，给个上限更稳。</li>
+      <li><b>输出捕获范围</b>：仅 stdout/stderr 重定向到文件/PIPE 的程序可见；批处理内 <code>echo</code> 默认进 stdout，可被捕获。确认你的批处理不需要终端交互。</li>
+    </ul>
+  </div>
+</details>
+
+<details>
+  <summary>⑦ 保留清单（本方案不动的东西）</summary>
+  <div class="cnt">
+    <ul>
+      <li>保留「执行开始时通知」原有行为不变。</li>
+      <li>保留全局 SMTP 设置 / 默认收件人 / DPAPI 密码加密（<code>notifier.py</code> 第 28–108 行）不动。</li>
+      <li>保留 <code>notify_email</code> / <code>notify_on_start</code> / <code>notify_on_complete</code> 三个总开关，新功能是其下游增强。</li>
+      <li>保留现有浅/暗主题与全部设计令牌（仅新增控件复用既有 RoundedStepper / ToggleSwitch / Dropdown）。</li>
+    </ul>
+  </div>
+</details>
+</div>
+
+<script>
+  const sample = {
+    name:"夜间备份批处理", action:"启动", exit_code:"0",
+    duration:"00:03:42", time:"2026-09-24 02:05:31",
+    stdout:"备份完成：12 个文件，0 失败\n（末尾 50 行示例，已省略其余…）",
+    stdout_file:"D:\\logs\\nightly_backup_20260924.log"
+  };
+  const $=id=>document.getElementById(id);
+  let lastFocus=null;
+  ["subjTpl","bodyTpl"].forEach(id=>$(id).addEventListener("focus",()=>lastFocus=id));
+
+  function substitute(tpl){
+    return tpl.replace(/\{(\w+)\}/g,(m,k)=> (k in sample)? sample[k] : m);
+  }
+  function render(){
+    const wait=$("waitOn").checked, cond=$("cond").value, cap=$("capOn").checked;
+    const rc = cond==="fail" ? "1" : "0";           // 预览用：仅失败模式演示失败样例
+    sample.exit_code = rc;
+    const ok = rc==="0";
+    const send = cond==="always" || (cond==="success"&&ok) || (cond==="fail"&&!ok);
+    $("rcLabel").textContent = rc;
+    $("rcLabel").className = ok? "ok":"warn";
+    $("condLabel").textContent = $("cond").selectedOptions[0].text;
+    const skip=$("skipPill");
+    if(send){ skip.style.display="none"; }
+    else { skip.style.display="inline-block"; }
+    // 主题
+    let subj = substitute($("subjTpl").value);
+    // 正文：未捕获时把 {stdout} 替换为提示
+    let bodyTpl = $("bodyTpl").value;
+    if(!cap){ bodyTpl = bodyTpl.replace(/\{stdout\}/g,"（未捕获输出）"); }
+    let body = substitute(bodyTpl);
+    if(!wait){
+      body = "（等待运行结束：关闭 — 启动瞬间即发送，此时退出码/耗时未知）\n"+body;
+    }
+    $("pvSubj").textContent = subj;
+    $("pvBody").textContent = body;
+  }
+  function step(d){ const e=$("tailN"); e.value=Math.max(0,Math.min(9999,(+e.value||0)+d)); }
+  document.querySelectorAll(".chip").forEach(c=>c.addEventListener("click",()=>{
+    const v=c.getAttribute("data-v"); const tgt=lastFocus||"bodyTpl";
+    const el=$(tgt); el.value += v; el.focus(); render();
+  }));
+  ["waitOn","completeOn","capOn","cond","subjTpl","bodyTpl","tailN"].forEach(id=>{
+    $(id).addEventListener("input",render); $(id).addEventListener("change",render);
+  });
+  $("completePanel").style.display = $("completeOn").checked? "block":"none";
+  $("completeOn").addEventListener("change",()=>{
+    $("completePanel").style.display = $("completeOn").checked? "block":"none";
+  });
+  render();
+</script>
+</body>
+</html>

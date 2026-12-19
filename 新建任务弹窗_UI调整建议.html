@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WinTask · 新建任务弹窗 UI 调整建议</title>
+<style>
+:root{
+  --bg:#F5F6F8; --surface:#FFFFFF; --subtle:#F8FAFC; --border:#E6E8EC;
+  --text:#0F172A; --text2:#5B6577; --text3:#98A1B0; --primary:#2563EB;
+  --primary-soft:#EFF6FF; --ok:#16A34A; --ok-soft:#ECFDF3; --danger:#DC2626;
+  --danger-soft:#FEF2F2; --warn:#B45309; --warn-soft:#FFFBEB; --code-bg:#F1F3F7;
+  --shadow:0 1px 2px rgba(15,23,42,.05), 0 8px 24px -12px rgba(15,23,42,.10);
+}
+body.dark{
+  --bg:#0B1220; --surface:#131C2E; --subtle:#0F1828; --border:#22304A;
+  --text:#E8EDF5; --text2:#98A5B9; --text3:#6B7A90; --primary:#3B82F6;
+  --primary-soft:#16243C; --ok:#34D399; --ok-soft:#0C2A22; --danger:#F87171;
+  --danger-soft:#2A1416; --warn:#FBBF24; --warn-soft:#2A2110; --code-bg:#0D1626;
+  --shadow:0 1px 2px rgba(0,0,0,.4), 0 8px 24px -12px rgba(0,0,0,.6);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);
+  font-family:system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;
+  font-size:13px;line-height:1.65;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1000px;margin:0 auto;padding:40px 24px 80px}
+h1{font-size:22px;font-weight:600;margin:0 0 6px;letter-spacing:-.01em}
+h2{font-size:16px;font-weight:600;margin:40px 0 14px;padding-bottom:8px;
+  border-bottom:1px solid var(--border)}
+h3{font-size:14px;font-weight:600;margin:22px 0 8px}
+p{margin:8px 0}
+a{color:var(--primary)}
+.lede{color:var(--text2);font-size:14px;margin:0 0 18px;max-width:76ch}
+.meta{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+.chip{display:inline-flex;align-items:center;gap:6px;background:var(--surface);
+  border:1px solid var(--border);border-radius:999px;padding:3px 11px;
+  font-size:12px;color:var(--text2)}
+.chip b{color:var(--text);font-weight:600}
+#themeBtn{position:sticky;top:16px;float:right;background:var(--surface);
+  color:var(--text);border:1px solid var(--border);border-radius:8px;
+  padding:6px 12px;font-size:12px;cursor:pointer;box-shadow:var(--shadow);z-index:9}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;
+  padding:16px 18px;margin:12px 0;box-shadow:var(--shadow)}
+.sev{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.04em;
+  border-radius:5px;padding:2px 7px;vertical-align:2px;margin-right:8px}
+.sev.p0{background:var(--danger-soft);color:var(--danger)}
+.sev.p1{background:var(--warn-soft);color:var(--warn)}
+.sev.p2{background:var(--primary-soft);color:var(--primary)}
+.card h4{margin:0 0 10px;font-size:14px;font-weight:600}
+.kv{display:grid;grid-template-columns:76px 1fr;gap:6px 12px;font-size:13px}
+.kv dt{color:var(--text3);font-size:12px}
+.kv dd{margin:0}
+code,.mono{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;
+  font-size:12px;background:var(--code-bg);border-radius:4px;padding:1px 5px;
+  color:var(--text)}
+table{width:100%;border-collapse:collapse;margin:12px 0;font-size:12.5px;
+  background:var(--surface);border:1px solid var(--border);border-radius:10px;
+  overflow:hidden;table-layout:fixed}
+th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--border);
+  vertical-align:top;word-break:break-word}
+th{background:var(--subtle);font-weight:600;font-size:12px;color:var(--text2)}
+tr:last-child td{border-bottom:none}
+.tag{display:inline-block;font-size:11px;border-radius:4px;padding:1px 6px}
+.tag.low{background:var(--ok-soft);color:var(--ok)}
+.tag.mid{background:var(--warn-soft);color:var(--warn)}
+.tag.high{background:var(--danger-soft);color:var(--danger)}
+ul{margin:8px 0;padding-left:20px}
+li{margin:4px 0}
+.check{list-style:none;padding-left:0}
+.check li{padding-left:26px;position:relative}
+.check li::before{content:"";position:absolute;left:0;top:5px;width:14px;height:14px;
+  border:1.5px solid var(--border);border-radius:4px}
+.mock{background:var(--surface);border:1px solid var(--border);border-radius:12px;
+  padding:18px;box-shadow:var(--shadow);max-width:560px;margin:14px 0}
+.mock .row{display:grid;grid-template-columns:96px 1fr;gap:10px;align-items:center;
+  margin-bottom:12px}
+.mock .lbl{color:var(--text2);font-size:12.5px;text-align:right}
+.mock .inp{border:1px solid var(--border);background:var(--surface);border-radius:6px;
+  padding:6px 10px;font-size:12.5px;color:var(--text);min-height:32px;
+  display:flex;align-items:center}
+.mock .inp.ph{color:var(--text3)}
+.mock .inline{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.pill{border-radius:999px;padding:3px 11px;font-size:12px}
+.pill.soft{background:var(--primary-soft);color:var(--primary)}
+.pill.warn{background:var(--warn-soft);color:var(--warn)}
+.mock .sec{background:var(--subtle);border:1px solid var(--border);border-radius:8px;
+  padding:12px 14px;margin-bottom:12px}
+.mock .sec h5{margin:0 0 12px;font-size:12.5px;font-weight:600}
+.callout{border-left:3px solid var(--primary);background:var(--primary-soft);
+  padding:10px 14px;border-radius:0 8px 8px 0;margin:12px 0;font-size:13px}
+.callout.warn{border-color:var(--warn);background:var(--warn-soft)}
+.callout.danger{border-color:var(--danger);background:var(--danger-soft)}
+.foot{margin-top:48px;padding-top:16px;border-top:1px solid var(--border);
+  color:var(--text3);font-size:12px}
+</style>
+</head>
+<body>
+<button id="themeBtn" onclick="document.body.classList.toggle('dark')">切换主题</button>
+<div class="wrap">
+
+<h1>新建任务弹窗 · UI 调整建议</h1>
+<p class="lede">基于对 <code>task_scheduler.py</code>（V1.0.27，构建修订 22）源码的逐行核对与实测，
+本稿给出 14 条工程可落地的调整建议。核心结论：<b>弹窗的栅格、字级、分区卡已经达标，
+剩下的问题集中在「一处真实缺陷 + 三处一致性 + 一组文案」</b>——其中「执行日期输入框不可见」
+是唯一的功能性缺陷，已定位到根因并实测复现。</p>
+<div class="meta">
+  <span class="chip">对象 <b>TaskEditDialog</b></span>
+  <span class="chip">源码 <b>task_scheduler.py:910</b></span>
+  <span class="chip">组件 <b>widgets.py:1269 RoundedEntry</b></span>
+  <span class="chip">P0 <b>3 项</b></span>
+  <span class="chip">P1 <b>6 项</b></span>
+  <span class="chip">P2 <b>5 项</b></span>
+</div>
+
+<h2>一、诊断（按严重度排序）</h2>
+
+<div class="card">
+  <h4><span class="sev p0">P0-1</span>「执行日期」输入框不可见（功能性缺陷）</h4>
+  <dl class="kv">
+    <dt>现象</dt><dd>行内只有「今天 / 明天 / 自定义…」按钮与尾部悬空的 <code>YYYY-MM-DD</code> 提示，
+      看不到当前日期值（截图中即为此态）。</dd>
+    <dt>影响</dt><dd>用户无法确认执行日期，也无法直接修改；只能靠快捷键或再开一层小弹窗，
+      闭环节奏被打断。</dd>
+    <dt>定位</dt><dd><code>task_scheduler.py:1338-1339</code>：控件以 <code>.pack(side="left")</code> 放置；
+      根因在 <code>widgets.py:1269 RoundedEntry</code> —— 构造时调了
+      <code>pack_propagate(False)</code>，但只给 Frame 设了 <code>height</code>，
+      <code>width=13</code> 仅传给了内嵌 <code>Entry</code>，Frame 自身 requested width 为 0。</dd>
+    <dt>实测</dt><dd><code>RoundedEntry(f, width=13).pack(side="left")</code> → <b>reqwidth=1, width=1</b>；
+      同样控件改用 <code>grid(sticky="ew")</code> 则正常（被列宽撑满）。即：<b>pack 无 fill 时该自绘控件必然塌成 1px</b>。</dd>
+    <dt>修复</dt><dd>优先在 <code>RoundedEntry</code> 内部把 <code>width</code> 换算成 Frame 像素宽
+      （如 <code>width*8 + 2*RC_WIDGET</code>），一次修好所有 pack 场景；
+      成本更低的做法是在调用点用定宽容器包裹（参照同文件 <code>_dd_cell</code> 的
+      <code>height=32 + width</code> 写法）。</dd>
+  </dl>
+</div>
+
+<div class="card">
+  <h4><span class="sev p0">P0-2</span>新建默认「启用 + 仅一次 + 时刻紧邻当前」→ 保存即执行</h4>
+  <dl class="kv">
+    <dt>现象</dt><dd>底栏直接显示「下次执行: 09-22 12:55（<b>即将执行</b>）」。</dd>
+    <dt>影响</dt><dd>用户打开弹窗、什么都没填就点保存，任务会在几分钟内真的执行。
+      对「关机 / 重启 / 终止进程」这类动作，后果不可逆。</dd>
+    <dt>定位</dt><dd><code>_default_time_str</code>（<code>:103</code>）默认取「严格晚于当前的下一 5 分钟刻度」，
+      即仅晚 <b>1–5 分钟</b>；<code>self.enabled_var = BooleanVar(value=True)</code>（<code>:1059</code>）默认启用；
+      <code>repeat</code> 默认 <code>"仅一次"</code>（<code>:1320</code>）；
+      底栏文案由 <code>_update_next_execution</code>（<code>:1657</code>）配合 <code>_fmt_relative</code> 生成。</dd>
+    <dt>建议</dt><dd>① 默认时刻改为「<b>明天的同一时刻</b>」或下一个整点，留出分钟级余量；
+      ② 保存时若 <code>下次执行 − now &lt; 120s</code>，弹一次显式确认；
+      ③ 底栏风险态上色（见 P2-5）。三者叠加即可消除「误保存即执行」。</dd>
+  </dl>
+</div>
+
+<div class="card">
+  <h4><span class="sev p0">P0-3</span>标题重复出现两次</h4>
+  <dl class="kv">
+    <dt>现象</dt><dd>系统标题栏「新建定时任务」+ 自定义头部「新建定时任务」，同一文案上下紧邻。</dd>
+    <dt>影响</dt><dd>头部占去一整行却零新增信息，是「观感差」的高频成因之一。</dd>
+    <dt>定位</dt><dd><code>:929 self.title("编辑定时任务" if task else "新建定时任务")</code> 与
+      <code>:1048</code> 头部 <code>tk.Label</code> 同文案。</dd>
+    <dt>建议</dt><dd>系统标题栏保留对话框名，自定义头部改为<b>动作导向副标题</b>
+      （如「配置一个定时执行的动作」）；或头部直接省去标题，仅保留 ID / 自动保存说明。</dd>
+  </dl>
+</div>
+
+<div class="card">
+  <h4><span class="sev p1">P1-1</span>「分组」用系统原生控件，与圆角语言割裂</h4>
+  <dl class="kv">
+    <dt>现象</dt><dd>分组是系统直角下拉，未聚焦时整块蓝色高亮；同屏的「动作类型 / 周期」却是自绘圆角下拉。</dd>
+    <dt>定位</dt><dd><code>:1204 ttk.Combobox(...)</code>；对照 <code>:1214</code> 的
+      <code>Dropdown</code>。宽度固定 <code>width=24</code>（<code>:1205</code>）与其它满宽输入框也不一致。</dd>
+    <dt>建议</dt><dd>改用与动作类型同款自绘 <code>Dropdown</code>（配色、圆角、高度、宽度全部对齐表单列）。</dd>
+  </dl>
+</div>
+
+<div class="card">
+  <h4><span class="sev p1">P1-2</span>初始焦点落在「分组」而非「任务名称」</h4>
+  <dl class="kv">
+    <dt>现象</dt><dd>截图里分组处蓝色高亮即焦点态。用户打开弹窗想直接打字输名称，却要先点一下。</dd>
+    <dt>定位</dt><dd><code>:958 self.focus_set()</code> 未显式指定名称输入框；分组 Combobox 抢到了默认焦点。</dd>
+    <dt>建议</dt><dd>载入完成后 <code>name_entry</code> 聚焦（RoundedEntry 需转发到内部 Entry），
+      并让分组下拉默认不带焦点高亮。</dd>
+  </dl>
+</div>
+
+<div class="card">
+  <h4><span class="sev p1">P1-3</span>「执行日期」行控件冗余</h4>
+  <dl class="kv">
+    <dt>现象</dt><dd>即便 P0-1 修好，该行仍是「输入框 + 今天 + 明天 + 自定义… + YYYY-MM-DD」五件套，
+      「自定义…」与输入框职责重叠，尾部 <code>YYYY-MM-DD</code> 悬空像占位符。</dd>
+    <dt>定位</dt><dd><code>:1338-1349</code>。</dd>
+    <dt>建议</dt><dd>输入框设<b>只读 + 点击弹日历</b>；保留「今天 / 明天 / 后天」快捷 chips；
+      <b>删除「自定义…」按钮</b>（点输入框即自定义）；<code>YYYY-MM-DD</code> 收进输入框 placeholder。</dd>
+  </dl>
+</div>
+
+<div class="card">
+  <h4><span class="sev p1">P1-4</span>「时间」与「周期」之间留出大片空白</h4>
+  <dl class="kv">
+    <dt>现象</dt><dd><code>12:55</code> 与 <code>仅一次</code> 之间横跨近半行，二者关联性被视觉切断。</dd>
+    <dt>定位</dt><dd>时间用 <code>_sub_cell(r)</code>（<code>:1299</code>，默认 <code>column=1, columnspan=2</code>），
+      周期 <code>repeat_dd</code> 放在 <code>column=2</code>（<code>:1321-1325</code>）；
+      而 <code>_form_row</code>（<code>:1078-1079</code>）给第 1、2 列各 <code>weight=1</code>，空格被拉大。</dd>
+    <dt>建议</dt><dd>把「时间 + 周期」收进同一个左对齐容器紧凑排列（两控件共用一格），
+      或把「周期」独立成行。</dd>
+  </dl>
+</div>
+
+<div class="card">
+  <h4><span class="sev p1">P1-5</span>两种「分区」语言并存</h4>
+  <dl class="kv">
+    <dt>现象</dt><dd>基本信息 / 执行计划 / 提醒与通知是圆角浅底卡，而「高级选项」折叠行是整宽浅底带，
+      看起来像第三类东西。</dd>
+    <dt>定位</dt><dd><code>:1175 _section_header</code> 用 <code>RoundedCard</code>；
+      <code>:1479 _advanced_row</code> 用裸 <code>Frame</code>。</dd>
+    <dt>建议</dt><dd>「高级选项」也套同款 <code>RoundedCard</code>，卡内首行作折叠头，统一分区表达。</dd>
+  </dl>
+</div>
+
+<div class="card">
+  <h4><span class="sev p1">P1-6</span>表单校验全部走模态弹窗</h4>
+  <dl class="kv">
+    <dt>现象</dt><dd>空名称、空路径、日期格式错、间隔非正整数……一律 <code>messagebox.showwarning</code>。</dd>
+    <dt>定位</dt><dd><code>_ok</code> 中 <code>:2009 / :2016 / :2032 / :2038 / :2049 / :2055 / :2058 / :2066 / :2076 / :2079</code>。</dd>
+    <dt>建议</dt><dd>改为<b>字段下方内联红字</b> + 自动聚焦首个错误字段；弹窗只保留给破坏性确认。
+      内联提示也让「哪一项错了」一眼可见。</dd>
+  </dl>
+</div>
+
+<div class="card">
+  <h4><span class="sev p2">P2-1</span>「执行后邮件通知」副标题是 UI 机制描述</h4>
+  <dl class="kv">
+    <dt>定位</dt><dd><code>:1448</code> 副标题为「开启后展开收件人与子选项」。</dd>
+    <dt>建议</dt><dd>改为用户价值：「任务执行完成后发送邮件通知」。</dd>
+  </dl>
+</div>
+
+<div class="card">
+  <h4><span class="sev p2">P2-2</span>「提前 60 秒 · 通知内容沿用任务名称」后半句价值低</h4>
+  <dl class="kv">
+    <dt>定位</dt><dd><code>:1442</code>。</dd>
+    <dt>建议</dt><dd>精简为「秒」；「通知内容沿用任务名称」移入 tooltip 或说明区。</dd>
+  </dl>
+</div>
+
+<div class="card">
+  <h4><span class="sev p2">P2-3</span>危险动作缺少风险提示</h4>
+  <dl class="kv">
+    <dt>现象</dt><dd>动作切到「关机 / 重启 / 终止进程」时，路径行只是置灰 + 小灰字「本动作无需路径」，
+      毫无危险感。</dd>
+    <dt>定位</dt><dd><code>:1970</code>（关机/重启）、<code>:1977</code>（终止进程）。</dd>
+    <dt>建议</dt><dd>危险动作给「动作类型」控件加警示色描边/图标 + 底栏提示一行；
+      关机/重启建议在保存时二次确认。</dd>
+  </dl>
+</div>
+
+<div class="card">
+  <h4><span class="sev p2">P2-4</span>「ID —」占位不够友好</h4>
+  <dl class="kv">
+    <dt>定位</dt><dd><code>:1051 f"ID {self.task.get('id','—')} · 配置自动保存"</code>。</dd>
+    <dt>建议</dt><dd>新建态改为「保存后自动分配 ID」；编辑态正常显示 ID。</dd>
+  </dl>
+</div>
+
+<div class="card">
+  <h4><span class="sev p2">P2-5</span>底栏「下次执行」信息与操作混排、无风险色</h4>
+  <dl class="kv">
+    <dt>定位</dt><dd><code>:1587-1589</code>；与「取消 / 保存」同一行、且编辑态左侧还有「删除任务」。</dd>
+    <dt>建议</dt><dd>做成带图标的小胶囊并独立视觉位；临近执行（&lt;5 分钟）用琥珀、&lt;1 分钟用红，
+      把「即将执行」从陈述句变成警示态。</dd>
+  </dl>
+</div>
+
+<h2>二、改进后效果（关键区域）</h2>
+<p>下图是修复 P0-1、P1-1、P1-3、P1-4、P2-5 后，弹窗中「基本信息 → 执行计划」与底栏的目标形态。</p>
+
+<div class="mock">
+  <div class="sec">
+    <h5>基本信息</h5>
+    <div class="row"><div class="lbl">任务名称</div>
+      <div class="inp ph">给这个任务起个名字</div></div>
+    <div class="row"><div class="lbl">分组</div>
+      <div class="inp">未分组 <span style="margin-left:auto;color:var(--text3)">▾</span></div></div>
+    <div class="row"><div class="lbl">动作类型</div>
+      <div class="inp">启动 <span style="margin-left:auto;color:var(--text3)">▾</span></div></div>
+  </div>
+  <div class="sec">
+    <h5>执行计划</h5>
+    <div class="row"><div class="lbl">时间</div>
+      <div class="inline">
+        <div class="inp" style="width:84px;justify-content:center">12 : 55</div>
+        <div class="inp" style="width:112px">仅一次 <span style="margin-left:auto;color:var(--text3)">▾</span></div>
+      </div></div>
+    <div class="row"><div class="lbl">执行日期</div>
+      <div class="inline">
+        <div class="inp" style="width:128px">2026-09-22</div>
+        <span class="pill soft">今天</span>
+        <span style="color:var(--text2)">明天</span>
+        <span style="color:var(--text2)">后天</span>
+      </div></div>
+  </div>
+  <div class="row" style="margin-bottom:0">
+    <div class="lbl" style="text-align:left;color:var(--text3)">底栏</div>
+    <div class="inline">
+      <span class="pill warn">将在 3 分钟后执行</span>
+      <span style="color:var(--text3);font-size:12px">09-22 12:55</span>
+    </div>
+  </div>
+</div>
+
+<div class="callout warn">
+  <b>注意默认值。</b>P0-2 的默认时刻改动会改变所有新建任务的初始值——属于产品决策，
+  已列在「待确认问题」中，未擅自拍板。
+</div>
+
+<h2>三、逐项对照表</h2>
+<table>
+<colgroup><col style="width:44px"><col style="width:30%"><col><col style="width:76px"></colgroup>
+<thead><tr><th>级别</th><th>现状</th><th>建议改法</th><th>成本</th></tr></thead>
+<tbody>
+<tr><td>P0-1</td><td>执行日期输入框 1px 不可见</td><td>RoundedEntry 按 width 换算 Frame 宽（或调用点用定宽容器）</td><td><span class="tag mid">中</span></td></tr>
+<tr><td>P0-2</td><td>默认时刻仅晚 1–5 分钟，保存即执行</td><td>默认改「明天同时刻」+ 临近执行二次确认</td><td><span class="tag low">低</span></td></tr>
+<tr><td>P0-3</td><td>标题重复两份</td><td>头部改副标题或去掉重复标题</td><td><span class="tag low">低</span></td></tr>
+<tr><td>P1-1</td><td>分组用 ttk.Combobox</td><td>改用自绘 Dropdown，宽度对齐表单列</td><td><span class="tag low">低</span></td></tr>
+<tr><td>P1-2</td><td>焦点在分组</td><td>载入后聚焦任务名称</td><td><span class="tag low">低</span></td></tr>
+<tr><td>P1-3</td><td>日期行五件套冗余</td><td>输入框只读+弹日历，删「自定义…」，提示入 placeholder</td><td><span class="tag low">低</span></td></tr>
+<tr><td>P1-4</td><td>时间与周期隔开半行</td><td>两者收进同一左对齐容器</td><td><span class="tag low">低</span></td></tr>
+<tr><td>P1-5</td><td>高级选项与分区卡两套语言</td><td>高级选项套同款 RoundedCard</td><td><span class="tag low">低</span></td></tr>
+<tr><td>P1-6</td><td>校验全用模态弹窗</td><td>改字段内联红字 + 聚焦首个错误项</td><td><span class="tag mid">中</span></td></tr>
+<tr><td>P2-1</td><td>邮件副标题写 UI 机制</td><td>改为用户价值文案</td><td><span class="tag low">低</span></td></tr>
+<tr><td>P2-2</td><td>提醒副文案冗长</td><td>精简「秒」，后半句入 tooltip</td><td><span class="tag low">低</span></td></tr>
+<tr><td>P2-3</td><td>危险动作无风险感</td><td>警示色 + 保存二次确认</td><td><span class="tag mid">中</span></td></tr>
+<tr><td>P2-4</td><td>「ID —」生硬</td><td>新建态「保存后自动分配 ID」</td><td><span class="tag low">低</span></td></tr>
+<tr><td>P2-5</td><td>底栏状态无风险色</td><td>胶囊化 + 按剩余时间分级配色</td><td><span class="tag low">低</span></td></tr>
+</tbody>
+</table>
+
+<h2>四、tkinter 落地矩阵</h2>
+<table>
+<colgroup><col style="width:26%"><col><col style="width:70px"></colgroup>
+<thead><tr><th>建议</th><th>实现路径</th><th>难度</th></tr></thead>
+<tbody>
+<tr><td>P0-1 修输入框宽度</td><td>RoundedEntry 内部 <code>self.configure(width=…)</code>；或调用点仿 <code>_dd_cell</code> 包定宽 Frame</td><td><span class="tag low">低</span></td></tr>
+<tr><td>P0-2 默认值/确认</td><td><code>_default_time_str</code> 改跨日逻辑；<code>_ok</code> 里加时间差判断 + <code>askyesno</code></td><td><span class="tag low">低</span></td></tr>
+<tr><td>P0-3 去重标题</td><td>改 <code>:1048</code> 文案即可（1 行）</td><td><span class="tag low">低</span></td></tr>
+<tr><td>P1-1 分组改自绘</td><td>替换为 <code>Dropdown</code>（同 <code>:1214</code>），沿用 <code>group_var</code> 与 <code>&lt;&lt;ComboboxSelected&gt;&gt;</code> 逻辑</td><td><span class="tag low">低</span></td></tr>
+<tr><td>P1-2 初始焦点</td><td><code>_load_task</code> 末尾 <code>name_entry</code> 聚焦（RoundedEntry 需转发）</td><td><span class="tag low">低</span></td></tr>
+<tr><td>P1-3 日期行精简</td><td>去掉一个 <code>RoundedButton</code> + 一个 <code>Label</code>；输入框 <code>state="readonly"</code> + <code>&lt;Button-1&gt;</code> 绑 <code>_pick_date</code></td><td><span class="tag low">低</span></td></tr>
+<tr><td>P1-4 时间/周期成组</td><td>共用一个 <code>_sub_cell</code>，内部紧凑 pack</td><td><span class="tag low">低</span></td></tr>
+<tr><td>P1-5 高级选项卡片化</td><td>把 <code>_advanced_row</code> 换成 <code>RoundedCard</code>，折叠头放卡内</td><td><span class="tag low">低</span></td></tr>
+<tr><td>P1-6 内联校验</td><td>每行预留一行 hint Label（<code>grid_remove</code> 按需显示），<code>_ok</code> 改为逐项 collect 错误</td><td><span class="tag mid">中</span></td></tr>
+<tr><td>P2-1/2/4 文案</td><td>改字符串字面量</td><td><span class="tag low">低</span></td></tr>
+<tr><td>P2-3 危险动作</td><td><code>_on_action_change</code> 里按动作切描边色/加图标；保存前 <code>askyesno</code></td><td><span class="tag mid">中</span></td></tr>
+<tr><td>P2-5 底栏胶囊</td><td><code>next_var</code> 旁加圆角胶囊 Label，按剩余秒数切换色</td><td><span class="tag low">低</span></td></tr>
+</tbody>
+</table>
+
+<h2>五、分期实施建议</h2>
+<h3>P0 · 立即修（1 次发布，解决真实缺陷与误操作风险）</h3>
+<ul>
+  <li><b>P0-1</b> 修 RoundedEntry 宽度塌缩 —— 唯一功能性缺陷，优先。</li>
+  <li><b>P0-2</b> 默认时刻跨日 + 临近执行二次确认 —— 消除「误保存即执行」。</li>
+  <li><b>P0-3</b> 去重标题 —— 1 行改动。</li>
+</ul>
+<h3>P1 · 统一规范（下一版一并处理）</h3>
+<ul>
+  <li>分组改自绘下拉（P1-1）、初始焦点（P1-2）、日期行精简（P1-3）、
+      时间/周期成组（P1-4）、高级选项卡片化（P1-5）、内联校验（P1-6）。</li>
+</ul>
+<h3>P2 · 打磨与文案（可并入任意后续版本）</h3>
+<ul>
+  <li>邮件/提醒副文案（P2-1、P2-2）、危险动作风险提示（P2-3）、
+      ID 占位（P2-4）、底栏状态胶囊（P2-5）。</li>
+</ul>
+
+<h2>六、验收清单</h2>
+<ul class="check">
+  <li>新建弹窗打开后，「执行日期」可见一个显示当前日期的圆角输入框（实测宽度 &gt; 100px）</li>
+  <li>不改任何字段直接保存时，任务不会在 2 分钟内被触发（或弹出确认）</li>
+  <li>弹窗内只出现一处「新建定时任务」标题</li>
+  <li>分组、动作类型、周期三者外观一致（同为自绘圆角下拉，高度与圆角相同）</li>
+  <li>弹窗打开后光标位于「任务名称」输入框</li>
+  <li>校验失败时错误以内联红字呈现，且自动聚焦到出错字段</li>
+  <li>底栏「下次执行」在 5 分钟内以警示色呈现</li>
+  <li>暗/浅主题切换后，上述新增控件均正确重着色（无残色）</li>
+</ul>
+
+<h2>七、待确认问题（产品决策，请择一）</h2>
+<table>
+<colgroup><col style="width:22%"><col><col style="width:30%"></colgroup>
+<thead><tr><th>问题</th><th>选项</th><th>推荐</th></tr></thead>
+<tbody>
+<tr><td>新建默认是否启用</td><td>A 保持启用 / B 改为默认关闭</td><td>A（符合多数调度器习惯），但默认时刻必须跨日</td></tr>
+<tr><td>默认时刻落点</td><td>A 明天同一时刻 / B 下一个整点 / C 保持 +1~5 分钟</td><td>A 或 B（C 保留误执行风险）</td></tr>
+<tr><td>默认周期</td><td>A 仅一次 / B 每天</td><td>A（与当前一致，改动面最小）</td></tr>
+<tr><td>执行日期输入框</td><td>A 只读+点选日历 / B 可直接键入</td><td>A（避免格式错误，减少一类校验）</td></tr>
+<tr><td>危险动作是否二次确认</td><td>A 关机/重启需要 / B 全部危险动作需要 / C 不需要</td><td>A（终止进程常为运维例行，不宜过度打扰）</td></tr>
+<tr><td>分组是否保留原生 Combobox</td><td>A 改自绘 Dropdown / B 保留原生</td><td>A（一致性优先）</td></tr>
+</tbody>
+</table>
+
+<h2>八、保留清单（本方案明确不动）</h2>
+<ul>
+  <li>弹窗的<b>固定头尾 + 中部滚动</b>骨架（<code>:960 _build_scrollable</code>）—— 结构正确，保留</li>
+  <li><b>96px 标签列单列栅格</b>（<code>:1073 _form_row</code>）—— 对齐已达标</li>
+  <li><b>分区圆角卡 + 字号令牌</b>（FS_TITLE/SECTION/BODY/HINT/METRIC）—— 构建修订 18 已完成，保留</li>
+  <li><b>「今天 / 明天」快捷 chips</b> —— 高频操作，保留并扩展为「后天」</li>
+  <li>编辑态的<b>「删除任务」</b>按钮、遮罩层与 Esc 关闭 —— 保留</li>
+  <li><b>执行前提醒 / 邮件通知的开关行式布局</b> —— 形态良好，仅改文案</li>
+</ul>
+
+<div class="foot">
+  分析对象：<span class="mono">task_scheduler.py</span>（V1.0.27 / 构建修订 22）、
+  <span class="mono">widgets.py</span>、<span class="mono">theme.py</span>。
+  所有行号均经源码回读核对；P0-1 的 1px 塌缩经 tkinter 实机测量复现。
+</div>
+</div>
+</body>
+</html>

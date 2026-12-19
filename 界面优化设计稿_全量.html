@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>WinTask 界面优化设计稿（全量）</title>
+<style>
+  :root{
+    --bg:#F4F6FA; --panel:#FFFFFF; --ink:#1E293B; --ink2:#475569; --ink3:#94A3B8;
+    --line:#E2E8F0; --brand:#3B82F6; --brand2:#2563EB; --ok:#34D399; --warn:#FBBF24; --danger:#F87171;
+    --side:#0A1020; --side-sel:#182236; --mono:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif;line-height:1.65;font-size:14px}
+  .wrap{max-width:1180px;margin:0 auto;padding:32px 28px 80px}
+  header.top{background:linear-gradient(135deg,#0A1020,#182236);color:#fff;border-radius:14px;padding:30px 34px;margin-bottom:26px}
+  header.top h1{margin:0 0 6px;font-size:24px;letter-spacing:.4px}
+  header.top p{margin:4px 0;color:#93A1B5;font-size:13px}
+  header.top .tag{display:inline-block;background:#16243C;border:1px solid #2B4A78;color:#93C5FD;font-size:12px;padding:3px 10px;border-radius:999px;margin-top:10px}
+  section{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:26px 30px;margin-bottom:22px;box-shadow:0 1px 3px rgba(15,23,42,.04)}
+  h2{font-size:19px;margin:0 0 4px;display:flex;align-items:center;gap:10px}
+  h2 .n{background:var(--brand);color:#fff;width:26px;height:26px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;font-size:14px;font-weight:700}
+  h3{font-size:15px;margin:22px 0 8px;color:var(--ink)}
+  .sub{color:var(--ink3);font-size:12.5px;margin:0 0 14px}
+  table{width:100%;border-collapse:collapse;font-size:13px;margin:10px 0}
+  th,td{border:1px solid var(--line);padding:9px 11px;text-align:left;vertical-align:top}
+  th{background:#F8FAFC;color:var(--ink2);font-weight:600;font-size:12.5px}
+  td code,code{font-family:var(--mono);background:#F1F5F9;padding:1px 6px;border-radius:5px;font-size:12px;color:#0F172A}
+  .p0{color:#B91C1C;font-weight:700}.p1{color:#B45309;font-weight:700}.p2{color:#047857;font-weight:700}
+  .pill{display:inline-block;padding:1px 8px;border-radius:999px;font-size:11.5px;font-weight:600}
+  .pill.p0{background:#FEE2E2;color:#B91C1C}.pill.p1{background:#FEF3C7;color:#B45309}.pill.p2{background:#D1FAE5;color:#047857}
+  .tok{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin:12px 0}
+  .tok .c{background:#F8FAFC;border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+  .tok .c b{font-family:var(--mono);font-size:13px;color:#0F172A}
+  .tok .c .v{display:block;margin-top:5px;color:var(--ink2);font-size:12px}
+  .sw{width:100%;height:26px;border-radius:6px;margin-top:6px;border:1px solid rgba(0,0,0,.06)}
+  .mock{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:14px 0}
+  .mock figure{margin:0;background:#0B1220;border-radius:12px;padding:12px;overflow:hidden}
+  .mock figure svg{width:100%;height:auto;display:block;border-radius:8px}
+  .mock figcaption{color:#CBD5E1;font-size:12px;margin-top:8px;text-align:center}
+  .mock figcaption b{color:#fff}
+  .note{background:#FFF7ED;border:1px solid #FED7AA;border-left:4px solid #F59E0B;padding:12px 16px;border-radius:8px;margin:12px 0;font-size:13px;color:#7C2D12}
+  .note.blue{background:#EFF6FF;border-color:#BFDBFE;border-left-color:var(--brand);color:#1E3A8A}
+  .note.red{background:#FEF2F2;border-color:#FECACA;border-left-color:#EF4444;color:#7F1D1D}
+  ul,ol{margin:8px 0 8px 4px;padding-left:20px}
+  li{margin:5px 0}
+  .kv{font-family:var(--mono);font-size:12px;color:var(--ink2)}
+  .footer{color:var(--ink3);font-size:12px;text-align:center;margin-top:30px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  .check li{list-style:none;padding-left:26px;position:relative}
+  .check li:before{content:"☐";position:absolute;left:0;color:var(--brand);font-size:16px}
+  .qa{background:#F8FAFC;border:1px dashed var(--line);border-radius:10px;padding:14px 18px}
+  .qa b{color:var(--brand2)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="top">
+  <h1>WinTask · 界面优化设计稿（全量）</h1>
+  <p>基于当前版本（修订 23 / 源码 v1.0.27）实测截图 + 源码核对的诊断与重设计</p>
+  <p>交付物：现状缺陷标注 · 主窗口与弹窗 before/after 效果图 · 组件库 · tkinter 落地矩阵 · P0/P1/P2 分期</p>
+  <span class="tag">DESIGN ONLY · 落地前需用户确认分期计划</span>
+</header>
+
+<!-- 1. 诊断总览 -->
+<section>
+  <h2><span class="n">1</span>诊断总览：现状缺陷与实测证据</h2>
+  <p class="sub">结论：界面「糙感」的主因不是配色，而是 ①字号层级断档 ②直角描边与圆角两套语言并存 ③控件方言不统一（原生 Combobox / Spinbox 混用自定义 Rounded 控件）④遮罩失效。下列每一条均带实测或代码锚点。</p>
+
+  <h3>1.1 新建任务弹窗（TaskEditDialog）— 7 处</h3>
+  <table>
+    <tr><th style="width:34px">#</th><th>问题</th><th>实测 / 代码证据</th><th>优先级</th></tr>
+    <tr><td>D1</td><td><b>遮罩未压暗父窗</b>：弹窗出现时主窗亮度不变，焦点层级错乱</td><td><code>scrim_probe.py</code> 用 <code>ImageGrab</code> 抓主窗像素：弹窗前后均为 <code>(245,246,248)</code>（应 ≈138）。<code>wm stackorder=(.,scrim,dialog)</code> 说明 scrim 被压在最底，未覆盖主窗。<code>theme.py:750</code> <code>SCRIM_ALPHA=0.45</code>；<code>task_scheduler.py:761</code> <code>_build_scrim</code> 里 <code>sc.lower(self)</code> 把遮罩降到主窗之下</td><td><span class="pill p0">P0</span></td></tr>
+    <tr><td>D2</td><td><b>标题重复 + 占位符泄漏</b>：系统标题栏与自定义头部都写「新建定时任务」，新建态还漏出 <code>ID ——</code></td><td><code>task_scheduler.py:939</code> <code>self.title("编辑/新建定时任务")</code> 与自定义头部重复；新建态 <code>task_id</code> 为空，头部渲染出 <code>ID ——</code></td><td><span class="pill p1">P1</span></td></tr>
+    <tr><td>D3</td><td><b>「分组」用原生 Combobox</b>，与自定义 <code>Dropdown</code> 视觉语言不一致</td><td><code>task_scheduler.py:1214</code> <code>ttk.Combobox(...)</code></td><td><span class="pill p1">P1</span></td></tr>
+    <tr><td>D4</td><td><b>「浏览…」是纯文本</b>不是按钮，路径框被压窄（约 96px），表单列宽不齐</td><td>实测截图：路径输入框右端仅留一个窄「浏览…」文字链，相邻字段宽度明显更宽</td><td><span class="pill p1">P1</span></td></tr>
+    <tr><td>D5</td><td><b>执行日期输入框塌成 1px</b>：占位符 <code>2026-09-23</code> 存在但不可见</td><td>live 测量 <code>measure_dlg.py</code>：<code>reqW=1, W=1, reqH=32, H=32, mapped=1</code>。<code>task_scheduler.py:1348-1349</code> <code>once_date_entry</code> 仅 <code>pack(side="left")</code> 无 <code>fill</code>/定宽</td><td><span class="pill p0">P0</span></td></tr>
+    <tr><td>D6</td><td><b>「提前 N 秒」用原生 Spinbox</b>，出现第三种输入方言</td><td><code>task_scheduler.py:1393 / :1449 / :5919</code> <code>ttk.Spinbox(...)</code></td><td><span class="pill p2">P2</span></td></tr>
+    <tr><td>D7</td><td><b>弹窗吃掉 87% 屏高</b>：720×1255（1440 屏），内容 1053px，无收起/滚动策略</td><td><code>task_scheduler.py:1040</code> <code>self.geometry(f"720x{height}")</code>；<code>:1033</code> <code>screen_h</code>、<code>:1037</code> <code>max_h=screen_h-96</code>；<code>:948-949</code> <code>minsize(660,520)/maxsize(760,screen_h-80)</code></td><td><span class="pill p1">P1</span></td></tr>
+  </table>
+
+  <h3>1.2 主窗口 — 6 处</h3>
+  <table>
+    <tr><th style="width:34px">#</th><th>问题</th><th>实测 / 代码证据</th><th>优先级</th></tr>
+    <tr><td>M1</td><td><b>品牌重复 3 次</b>：标题栏 / 侧栏品牌 / 侧栏底部 84×84 logo 三处</td><td><code>task_scheduler.py:3018</code> 标题；<code>:3430</code> 侧栏品牌；<code>:3373-3409</code> 底部 84×84 <code>logo.png</code></td><td><span class="pill p2">P2</span></td></tr>
+    <tr><td>M2</td><td><b>侧栏底部大 logo = 浪费留白</b>，应改为「下次执行」迷你列表（高信息密度）</td><td><code>task_scheduler.py:3373-3409</code> 仅渲染一张 84×84 图</td><td><span class="pill p1">P1</span></td></tr>
+    <tr><td>M3</td><td><b>导航未分层</b>：「新建任务」是动作，其余是页面，混在同一组</td><td><code>task_scheduler.py:3430+</code> 菜单项平铺</td><td><span class="pill p1">P1</span></td></tr>
+    <tr><td>M4</td><td><b>KPI 5 卡，「分组数」不是指标</b>，应移工具栏成「分组 N」</td><td><code>task_scheduler.py:3840-3871</code> <code>_build_kpi_row</code> 含 <code>("groups","分组数")</code></td><td><span class="pill p2">P2</span></td></tr>
+    <tr><td>M5</td><td><b>分段控件缺标签</b>：「平铺 / 按分组」是两个无文字方块</td><td>实测截图：分段控件两格仅以底色区分，无文字标注</td><td><span class="pill p1">P1</span></td></tr>
+    <tr><td>M6</td><td><b>空任务表无引导</b>：首次使用无 CTA / 说明</td><td>实测截图：表格区空白，无「新建第一个任务」出口</td><td><span class="pill p1">P1</span></td></tr>
+  </table>
+  <div class="note red"><b>实测铁证（D1 遮罩失效）：</b>抓取主窗中央亮区像素，弹窗出现前 <code>(245,246,248)</code>、出现后仍为 <code>(245,246,248)</code>。理想遮罩（×0.45）应降至 ≈ <code>(137,138,141)</code>。说明当前遮罩 Toplevel 没有压在主窗之上——这是真实的 z-order 缺陷，不是观感问题。</div>
+</section>
+
+<!-- 2. 设计令牌 -->
+<section>
+  <h2><span class="n">2</span>设计令牌（已迁移，本次复用）</h2>
+  <p class="sub">字号与圆角已在本项目前序修订中收敛（见 <code>theme.py:62-76</code>）。本次仅「统一控件方言 + 信息架构」，不另起炉灶。</p>
+  <h3>字号令牌 FS_*</h3>
+  <div class="tok">
+    <div class="c"><b>FS_BRAND=15</b><span class="v">侧栏品牌字标</span></div>
+    <div class="c"><b>FS_TITLE=17</b><span class="v">页面 / 对话框标题</span></div>
+    <div class="c"><b>FS_SECTION=13</b><span class="v">区块 / 卡片标题</span></div>
+    <div class="c"><b>FS_BODY=11</b><span class="v">正文 / 控件 / 表头 / 按钮</span></div>
+    <div class="c"><b>FS_HINT=10</b><span class="v">辅助说明 / 版本号 / 图例</span></div>
+    <div class="c"><b>FS_METRIC=24</b><span class="v">KPI 强调数值</span></div>
+  </div>
+  <h3>圆角令牌 RC_*</h3>
+  <div class="tok">
+    <div class="c"><b>RC_WIDGET=6</b><span class="v">按钮 / 输入框 / 下拉 / 分段</span></div>
+    <div class="c"><b>RC_CARD=8</b><span class="v">KPI / 月历 / 表格 / 分区卡</span></div>
+    <div class="c"><b>RC_DIALOG=10</b><span class="v">对话框外框</span></div>
+    <div class="c"><b>RC_PILL=20</b><span class="v">状态徽章 / 开关</span></div>
+  </div>
+  <h3>侧栏暗色板 SIDEBAR_DARK</h3>
+  <div class="tok">
+    <div class="c"><b>bg=#0A1020</b><span class="v">侧栏底色</span><div class="sw" style="background:#0A1020"></div></div>
+    <div class="c"><b>bg_sel=#182236</b><span class="v">选中项底</span><div class="sw" style="background:#182236"></div></div>
+    <div class="c"><b>fg=#93A1B5</b><span class="v">次要文字</span><div class="sw" style="background:#93A1B5"></div></div>
+    <div class="c"><b>fg_dim=#54637B</b><span class="v">极弱文字</span><div class="sw" style="background:#54637B"></div></div>
+    <div class="c"><b>primary=#3B82F6</b><span class="v">主色 / 选中描边</span><div class="sw" style="background:#3B82F6"></div></div>
+    <div class="c"><b>fg_sel=#F8FAFC</b><span class="v">选中文字</span><div class="sw" style="background:#F8FAFC"></div></div>
+  </div>
+  <div class="note blue"><b>tkinter 约束：</b>只有 normal/bold 两档字重，层级靠「字号 + 颜色」拉开；禁止 &lt;10px 字号（125% 缩放下已近不可读）。圆角统一走 <code>Rounded*</code> Canvas 卡，禁用裸 <code>Frame</code> + 1px 直角描边。</div>
+</section>
+
+<!-- 3. 主窗口效果图 -->
+<section>
+  <h2><span class="n">3</span>主窗口效果图（before / after）</h2>
+  <div class="mock">
+    <figure>
+      <svg viewBox="0 0 600 340" xmlns="http://www.w3.org/2000/svg">
+        <rect width="600" height="340" fill="#0B1220"/>
+        <rect x="0" y="0" width="150" height="340" fill="#0A1020"/>
+        <text x="20" y="34" fill="#F8FAFC" font-size="15" font-family="Segoe UI">Scheduler</text>
+        <text x="20" y="52" fill="#54637B" font-size="10" font-family="Segoe UI">Windows 定时任务</text>
+        <rect x="14" y="78" width="122" height="26" rx="6" fill="#182236"/>
+        <text x="26" y="95" fill="#F8FAFC" font-size="11">概览</text>
+        <text x="26" y="128" fill="#93A1B5" font-size="11">运行日志</text>
+        <text x="26" y="152" fill="#93A1B5" font-size="11">设置</text>
+        <text x="26" y="176" fill="#93A1B5" font-size="11">分组</text>
+        <rect x="33" y="250" width="84" height="84" rx="10" fill="#16243C"/>
+        <text x="50" y="298" fill="#54637B" font-size="9">logo</text>
+        <!-- KPI 5 cards -->
+        <rect x="166" y="20" width="100" height="56" rx="8" fill="#131C2E" stroke="#22304A"/>
+        <rect x="276" y="20" width="100" height="56" rx="8" fill="#131C2E" stroke="#22304A"/>
+        <rect x="386" y="20" width="100" height="56" rx="8" fill="#131C2E" stroke="#22304A"/>
+        <rect x="496" y="20" width="92" height="56" rx="8" fill="#131C2E" stroke="#22304A"/>
+        <rect x="166" y="84" width="422" height="56" rx="8" fill="#131C2E" stroke="#22304A"/>
+        <text x="176" y="44" fill="#98A5B9" font-size="9">总数</text>
+        <text x="176" y="66" fill="#E8EDF5" font-size="18">12</text>
+        <text x="500" y="44" fill="#98A5B9" font-size="9">分组数</text>
+        <text x="500" y="66" fill="#E8EDF5" font-size="18">4</text>
+        <!-- segmented + calendar + table -->
+        <rect x="166" y="156" width="422" height="22" rx="6" fill="#1A2540"/>
+        <rect x="166" y="156" width="210" height="22" rx="6" fill="#3B82F6"/>
+        <rect x="166" y="190" width="200" height="130" rx="8" fill="#131C2E" stroke="#22304A"/>
+        <rect x="378" y="190" width="210" height="130" rx="8" fill="#131C2E" stroke="#22304A"/>
+        <text x="386" y="260" fill="#6B7A90" font-size="10">（空表，无引导）</text>
+      </svg>
+      <figcaption><b>现状</b> · 品牌×3 · KPI 5 卡含「分组数」· 分段无标签 · 底部大 logo · 空表</figcaption>
+    </figure>
+    <figure>
+      <svg viewBox="0 0 600 340" xmlns="http://www.w3.org/2000/svg">
+        <rect width="600" height="340" fill="#0B1220"/>
+        <rect x="0" y="0" width="150" height="340" fill="#0A1020"/>
+        <text x="20" y="34" fill="#F8FAFC" font-size="15" font-family="Segoe UI">Scheduler</text>
+        <!-- 动作区 -->
+        <rect x="14" y="60" width="122" height="28" rx="6" fill="#3B82F6"/>
+        <text x="40" y="79" fill="#FFFFFF" font-size="11">＋ 新建任务</text>
+        <line x1="14" y1="100" x2="136" y2="100" stroke="#1E293B" stroke-width="1"/>
+        <text x="26" y="122" fill="#F8FAFC" font-size="11">概览</text>
+        <text x="26" y="146" fill="#93A1B5" font-size="11">运行日志</text>
+        <text x="26" y="170" fill="#93A1B5" font-size="11">设置</text>
+        <!-- 底部：下次执行 mini-list -->
+        <text x="20" y="210" fill="#54637B" font-size="10">下次执行</text>
+        <text x="20" y="230" fill="#93A1B5" font-size="10">08:30 备份脚本</text>
+        <text x="20" y="248" fill="#93A1B5" font-size="10">09:00 同步数据</text>
+        <text x="20" y="266" fill="#93A1B5" font-size="10">12:00 清理临时</text>
+        <!-- KPI 4 cards -->
+        <rect x="166" y="20" width="100" height="56" rx="8" fill="#131C2E" stroke="#22304A"/>
+        <rect x="276" y="20" width="100" height="56" rx="8" fill="#131C2E" stroke="#22304A"/>
+        <rect x="386" y="20" width="100" height="56" rx="8" fill="#131C2E" stroke="#22304A"/>
+        <rect x="496" y="20" width="92" height="56" rx="8" fill="#131C2E" stroke="#22304A"/>
+        <text x="500" y="44" fill="#98A5B9" font-size="9">失败(7天)</text>
+        <!-- 工具栏：分组 N -->
+        <rect x="166" y="84" width="422" height="22" rx="6" fill="#1A2540"/>
+        <text x="176" y="99" fill="#93A1B5" font-size="10">分组 4</text>
+        <!-- labeled segmented -->
+        <rect x="166" y="156" width="422" height="22" rx="6" fill="#1A2540"/>
+        <rect x="166" y="156" width="210" height="22" rx="6" fill="#3B82F6"/>
+        <text x="230" y="171" fill="#FFFFFF" font-size="10">平铺视图</text>
+        <text x="430" y="171" fill="#93A1B5" font-size="10">按分组</text>
+        <rect x="166" y="190" width="200" height="130" rx="8" fill="#131C2E" stroke="#22304A"/>
+        <rect x="378" y="190" width="210" height="130" rx="8" fill="#131C2E" stroke="#22304A"/>
+        <rect x="402" y="250" width="162" height="30" rx="6" fill="#3B82F6"/>
+        <text x="440" y="270" fill="#FFFFFF" font-size="11">＋ 新建第一个任务</text>
+      </svg>
+      <figcaption><b>优化后</b> · 品牌×1 · 动作/页面分层 · 底部=下次执行 · KPI 4 卡 · 分段有标签 · 空表 CTA</figcaption>
+    </figure>
+  </div>
+  <div class="note"><b>6 处主窗改动对照：</b>① 品牌去重（仅保留侧栏字标）；② 侧栏底部 84×84 logo → 「下次执行」迷你列表（高密度信息）；③ 导航分层：动作区「＋新建任务」/ 页面区「概览·运行日志·设置」；④ KPI 5→4，去掉「分组数」移到工具栏「分组 N」；⑤ 分段控件加文字「平铺视图 / 按分组」；⑥ 空表加 CTA 引导。</div>
+</section>
+
+<!-- 4. 弹窗效果图 -->
+<section>
+  <h2><span class="n">4</span>新建任务弹窗效果图（before / after）</h2>
+  <div class="mock">
+    <figure>
+      <svg viewBox="0 0 600 360" xmlns="http://www.w3.org/2000/svg">
+        <rect width="600" height="360" fill="#0B1220"/>
+        <rect x="60" y="10" width="480" height="340" rx="10" fill="#0F1828" stroke="#22304A"/>
+        <rect x="60" y="10" width="480" height="30" fill="#131C2E"/>
+        <text x="72" y="30" fill="#E8EDF5" font-size="11">新建定时任务</text>
+        <text x="300" y="30" fill="#F8FAFC" font-size="13">新建定时任务</text>
+        <text x="500" y="30" fill="#6B7A90" font-size="10">ID ——</text>
+        <!-- 原生 combobox / spinbox / 1px date -->
+        <text x="80" y="70" fill="#98A5B9" font-size="10">分组</text>
+        <rect x="80" y="76" width="200" height="22" rx="2" fill="#fff" stroke="#999"/>
+        <text x="80" y="128" fill="#98A5B9" font-size="10">执行日期</text>
+        <rect x="80" y="134" width="1" height="22" fill="#3B82F6"/>
+        <text x="80" y="200" fill="#98A5B9" font-size="10">提前 N 秒</text>
+        <rect x="80" y="206" width="120" height="22" rx="2" fill="#fff" stroke="#999"/>
+        <text x="430" y="128" fill="#93A1B5" font-size="10">浏览…</text>
+        <text x="80" y="300" fill="#6B7A90" font-size="9">（内容 1053px，弹窗 1255px 占屏 87%）</text>
+      </svg>
+      <figcaption><b>现状</b> · 标题重复+ID泄漏 · 原生 Combobox/Spinbox · 日期框 1px · 浏览文字链</figcaption>
+    </figure>
+    <figure>
+      <svg viewBox="0 0 600 360" xmlns="http://www.w3.org/2000/svg">
+        <rect width="600" height="360" fill="#0B1220" opacity="0.55"/>
+        <rect x="60" y="10" width="480" height="340" rx="10" fill="#0F1828" stroke="#2B4A78"/>
+        <rect x="60" y="10" width="480" height="40" rx="10" fill="#16243C"/>
+        <text x="300" y="35" fill="#F8FAFC" font-size="14">新建定时任务</text>
+        <rect x="500" y="22" width="22" height="22" rx="6" fill="#1A2540"/>
+        <line x1="69" y1="33" x2="513" y2="33" stroke="#2B4A78" stroke-width="1"/>
+        <text x="80" y="72" fill="#98A5B9" font-size="10">分组</text>
+        <rect x="80" y="78" width="200" height="26" rx="6" fill="#131C2E" stroke="#2B4A78"/>
+        <text x="90" y="95" fill="#E8EDF5" font-size="11">默认</text>
+        <text x="80" y="132" fill="#98A5B9" font-size="10">执行日期</text>
+        <rect x="80" y="138" width="160" height="28" rx="6" fill="#131C2E" stroke="#2B4A78"/>
+        <text x="90" y="156" fill="#E8EDF5" font-size="11">2026-09-23</text>
+        <text x="360" y="132" fill="#98A5B9" font-size="10">路径</text>
+        <rect x="360" y="138" width="150" height="28" rx="6" fill="#131C2E" stroke="#2B4A78"/>
+        <rect x="430" y="138" width="80" height="28" rx="6" fill="#3B82F6"/>
+        <text x="456" y="156" fill="#fff" font-size="10">浏览</text>
+        <text x="80" y="200" fill="#98A5B9" font-size="10">提前</text>
+        <rect x="120" y="190" width="90" height="26" rx="6" fill="#131C2E" stroke="#2B4A78"/>
+        <text x="160" y="207" fill="#E8EDF5" font-size="11">60</text>
+        <text x="220" y="207" fill="#98A5B9" font-size="10">秒</text>
+        <rect x="80" y="300" width="200" height="32" rx="6" fill="#1A2540" stroke="#2B4A78"/>
+        <text x="140" y="320" fill="#93A1B5" font-size="11">取消</text>
+        <rect x="300" y="300" width="200" height="32" rx="6" fill="#3B82F6"/>
+        <text x="370" y="320" fill="#fff" font-size="11">保存</text>
+      </svg>
+      <figcaption><b>优化后</b> · 单标题无 ID · 自定义 Dropdown · 日期框修复 · 浏览按钮 · 自定义步进</figcaption>
+    </figure>
+  </div>
+  <div class="note"><b>7 处弹窗改动对照：</b>D1 遮罩修复（scrim 置于主窗之上、弹窗之下）；D2 去掉系统标题栏重复，新建态不显示 <code>ID ——</code>；D3 分组改用自定义 <code>Dropdown</code>；D4 「浏览」改为按钮；D5 日期框定宽+<code>fill</code> 修复 1px；D6 「提前 N 秒」改用自定义步进器；D7 弹窗高度封顶（<code>max_h</code> 收紧 + 内容超长时内部滚动）。</div>
+</section>
+
+<!-- 5. 组件库 -->
+<section>
+  <h2><span class="n">5</span>组件库：统一控件「方言」</h2>
+  <p class="sub">目标：全应用只保留一套输入/选择语言。<code>widgets.py</code> 已有 <code>RoundedEntry / RoundedCard / RoundedButton / RoundedChip / Dropdown / ToggleSwitch</code>，缺「步进器」与「文件浏览」组合件。</p>
+  <table>
+    <tr><th>控件</th><th>现状用法</th><th>统一方案</th><th>落地位置</th></tr>
+    <tr><td>下拉选择</td><td>分组用 <code>ttk.Combobox</code>（D3）</td><td>改用 <code>Dropdown</code>（自定义圆角下拉）</td><td><code>task_scheduler.py:1214</code></td></tr>
+    <tr><td>数字步进</td><td>提前 N 秒用 <code>ttk.Spinbox</code>（D6）</td><td>新增 <code>RoundedStepper</code>（− / 值 / +）</td><td><code>:1393 / :1449 / :5919</code></td></tr>
+    <tr><td>日期输入</td><td>裸 <code>Entry</code> 塌 1px（D5）</td><td><code>RoundedEntry</code> 定宽 + <code>fill</code></td><td><code>:1348-1349</code></td></tr>
+    <tr><td>文件浏览</td><td>纯文字「浏览…」（D4）</td><td><code>RoundedEntry</code> + <code>RoundedButton「浏览」</code> 组合</td><td>路径行</td></tr>
+    <tr><td>遮罩</td><td>scrim 压在主窗下（D1）</td><td>scrim.lift(root) 且 dialog.lift(scrim)</td><td><code>:761 _build_scrim</code></td></tr>
+  </table>
+</section>
+
+<!-- 6. 逐项对照表 -->
+<section>
+  <h2><span class="n">6</span>逐项对照表（问题 → 方案 → 优先级 → 代码位置）</h2>
+  <table>
+    <tr><th>#</th><th>问题</th><th>方案</th><th>优先级</th><th>代码位置</th></tr>
+    <tr><td>D1</td><td>遮罩未压暗父窗</td><td>scrim 置于主窗之上、弹窗之下；保留 <code>SCRIM_ALPHA=0.45</code></td><td class="p0">P0</td><td><code>:750/:761/:790/:967</code></td></tr>
+    <tr><td>D5</td><td>执行日期框 1px</td><td><code>once_date_entry</code> 用 <code>RoundedEntry</code> 定宽 + <code>fill=x</code></td><td class="p0">P0</td><td><code>:1348-1349</code></td></tr>
+    <tr><td>D2</td><td>标题重复 + ID 泄漏</td><td>隐藏系统标题栏重复文案；新建态不渲染 <code>ID ——</code></td><td class="p1">P1</td><td><code>:939</code></td></tr>
+    <tr><td>D3</td><td>分组原生 Combobox</td><td>换 <code>Dropdown</code></td><td class="p1">P1</td><td><code>:1214</code></td></tr>
+    <tr><td>D4</td><td>浏览为纯文字</td><td>改按钮 + 定宽路径框</td><td class="p1">P1</td><td>路径行</td></tr>
+    <tr><td>D7</td><td>弹窗占屏 87%</td><td><code>max_h</code> 收紧 + 内容超长内部滚动</td><td class="p1">P1</td><td><code>:1040/:1033/:1037/:948</code></td></tr>
+    <tr><td>M2</td><td>侧栏底部大 logo</td><td>换「下次执行」迷你列表</td><td class="p1">P1</td><td><code>:3373-3409</code></td></tr>
+    <tr><td>M3</td><td>导航未分层</td><td>动作区 / 页面区分组 + 分隔线</td><td class="p1">P1</td><td><code>:3430+</code></td></tr>
+    <tr><td>M5</td><td>分段无标签</td><td>加「平铺视图 / 按分组」文字</td><td class="p1">P1</td><td>分段控件</td></tr>
+    <tr><td>M6</td><td>空表无引导</td><td>加 CTA「＋ 新建第一个任务」</td><td class="p1">P1</td><td>表格区</td></tr>
+    <tr><td>D6</td><td>原生 Spinbox</td><td>新增 <code>RoundedStepper</code></td><td class="p2">P2</td><td><code>:1393/:1449/:5919</code></td></tr>
+    <tr><td>M1</td><td>品牌重复 3 次</td><td>仅留侧栏字标</td><td class="p2">P2</td><td><code>:3018/:3430</code></td></tr>
+    <tr><td>M4</td><td>KPI 含分组数</td><td>5→4 卡，分组数移工具栏</td><td class="p2">P2</td><td><code>:3840-3871</code></td></tr>
+  </table>
+</section>
+
+<!-- 7. tkinter 落地矩阵 -->
+<section>
+  <h2><span class="n">7</span>tkinter 落地矩阵（改哪里、怎么改）</h2>
+  <table>
+    <tr><th>改动</th><th>文件 / 函数</th><th>关键修改</th><th>风险</th></tr>
+    <tr><td>遮罩层级</td><td><code>task_scheduler.py</code> <code>_build_scrim</code></td><td>删除 <code>sc.lower(self)</code>；改为 <code>sc.lift(self.root)</code>，弹窗构建后 <code>self.lift(sc)</code>；可选 <code>sc.wm_transient(self.root)</code></td><td>低</td></tr>
+    <tr><td>日期框修复</td><td><code>task_scheduler.py</code> <code>:1348</code></td><td>替换裸 <code>Entry</code> 为 <code>RoundedEntry(date_wrap, ..., width=13)</code> 并 <code>pack(side="left", fill="x", expand=True)</code></td><td>低</td></tr>
+    <tr><td>分组下拉</td><td><code>:1214</code></td><td><code>ttk.Combobox</code> → <code>Dropdown(r, self.group_var, values=groups)</code></td><td>中（需同步取值逻辑）</td></tr>
+    <tr><td>浏览按钮</td><td>路径行</td><td><code>RoundedEntry</code> + <code>RoundedButton("浏览", command=_pick_file)</code> 横向排布</td><td>低</td></tr>
+    <tr><td>步进器</td><td><code>widgets.py</code> 新增</td><td><code>RoundedStepper(master, var, min_, max_, step)</code>：−/+ 按钮改 <code>var</code></td><td>中（新控件）</td></tr>
+    <tr><td>弹窗高度</td><td><code>:1040/:1037</code></td><td><code>max_h = min(screen_h-96, 760)</code>；内容帧包 <code>Canvas+Scrollbar</code>，超 <code>max_h</code> 才滚动</td><td>中</td></tr>
+    <tr><td>侧栏底部</td><td><code>:3373-3409</code></td><td>删 84×84 logo；新增「下次执行」列表（读 scheduler_core 下次触发）</td><td>中（读调度数据）</td></tr>
+    <tr><td>导航分层</td><td><code>:3430+</code></td><td>插入分隔线；「＋新建任务」置顶用主色按钮样式</td><td>低</td></tr>
+    <tr><td>KPI/分段/空表</td><td><code>:3840 / 分段 / 表格</code></td><td>KPI 去 groups 卡；分段加文字；空表画 CTA</td><td>低</td></tr>
+  </table>
+  <div class="note blue"><b>布局陷阱提醒（与 D5 同源）：</b><code>Frame(width=N)</code> + <code>pack_propagate(False)</code> 若不补 <code>height</code>，宽度会塌成 1px。所有定宽容器务必 <code>width</code>+<code>height</code> 双给，或用 <code>RoundedEntry</code> 等已处理 sizing 的控件。</div>
+</section>
+
+<!-- 8. 分期 -->
+<section>
+  <h2><span class="n">8</span>分期建议（P0 / P1 / P2）</h2>
+  <div class="grid2">
+    <div>
+      <h3 class="p0" style="color:#B91C1C">P0 · 必修（缺陷级）</h3>
+      <ul>
+        <li><b>D1 遮罩失效</b>：焦点层级错乱，弹窗体验断裂</li>
+        <li><b>D5 日期框 1px</b>：关键字段不可见，功能不可用</li>
+      </ul>
+      <h3 class="p1" style="color:#B45309">P1 · 重要（观感/一致性）</h3>
+      <ul>
+        <li>D2 标题去重 · D3 分组下拉 · D4 浏览按钮</li>
+        <li>D7 弹窗高度封顶 · M2 侧栏下次执行</li>
+        <li>M3 导航分层 · M5 分段标签 · M6 空表 CTA</li>
+      </ul>
+      <h3 class="p2" style="color:#047857">P2 · 锦上添花</h3>
+      <ul>
+        <li>D6 自定义步进器 · M1 品牌去重 · M4 KPI 精简</li>
+      </ul>
+    </div>
+    <div>
+      <h3>推荐落地顺序</h3>
+      <ol>
+        <li><b>阶段一（P0）</b>：先修 D1 + D5，保证弹窗「能用」</li>
+        <li><b>阶段二（P1 弹窗）</b>：D2/D3/D4/D7，统一弹窗控件语言</li>
+        <li><b>阶段三（P1 主窗）</b>：M2/M3/M5/M6，信息架构梳理</li>
+        <li><b>阶段四（P2）</b>：D6 步进器 + M1/M4 收尾</li>
+      </ol>
+      <div class="note"><b>建议：</b>每个阶段独立提交 + 打包，且阶段二起引入 <code>RoundedStepper</code> 新控件前先写最小自测（原生 Spinbox 仍可暂留作回退）。</div>
+    </div>
+  </div>
+</section>
+
+<!-- 9. 验收清单 -->
+<section>
+  <h2><span class="n">9</span>验收清单</h2>
+  <ul class="check">
+    <li>弹窗打开时主窗中央像素亮度下降（ImageGrab 实测 ≈137 而非 245）</li>
+    <li>执行日期输入框宽度 ≥ 120px，占位符 <code>2026-09-23</code> 可见可点</li>
+    <li>弹窗仅一个标题「新建定时任务」，新建态不出现 <code>ID ——</code></li>
+    <li>「分组」为自定义圆角下拉，与「浏览」按钮视觉一致</li>
+    <li>弹窗高度 ≤ 760px（1440 屏占比 ≤ 53%），超长内容内部滚动</li>
+    <li>侧栏底部显示「下次执行」列表，84×84 logo 移除</li>
+    <li>导航出现「动作 / 页面」分隔，「＋新建任务」置顶主色</li>
+    <li>分段控件显示「平铺视图 / 按分组」文字</li>
+    <li>空任务表出现「＋ 新建第一个任务」CTA</li>
+    <li>KPI 为 4 卡，工具栏显示「分组 N」</li>
+  </ul>
+</section>
+
+<!-- 10. 待确认 -->
+<section>
+  <h2><span class="n">10</span>待确认问题</h2>
+  <div class="qa">
+    <p><b>Q1.</b> 遮罩修复采用「scrim.lift(root) + dialog.lift(scrim)」还是改用 <code>wm_transient</code> 方案？两者在 Windows 多屏下的表现略有差异，需你方确认偏好。</p>
+    <p><b>Q2.</b> 侧栏「下次执行」列表的数据源——直接读 <code>scheduler_core</code> 的 next-run，还是沿用现有缓存？首次启动无任务时显示占位文案还是隐藏该区？</p>
+    <p><b>Q3.</b> P2 的「品牌去重（M1）」是否本次一并做？去掉标题栏「WinTask」字标可能影响品牌辨识，建议保留标题栏、仅去侧栏底部 logo（已由 M2 覆盖）。</p>
+    <p><b>Q4.</b> 是否接受新增 <code>RoundedStepper</code> 控件（D6）？或阶段二先用 <code>RoundedEntry</code> + 校验整数作为低成本替身？</p>
+    <p><b>Q5.</b> 确认落地顺序：是否按 P0→P1弹窗→P1主窗→P2 四阶段，每阶段独立打包发布？</p>
+  </div>
+</section>
+
+<div class="footer">WinTask 界面优化设计稿 · 全量版 · 生成于 2026-09-22 · 设计阶段，落地前请确认分期计划</div>
+
+</div>
+</body>
+</html>

@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>「编辑定时任务」弹窗重设计 · WinTask V1.0.30</title>
+<style>
+:root{
+  --bg:#F5F6F8; --surface:#FFFFFF; --subtle:#F8FAFC; --border:#E6E8EC; --border-2:#D3D1C7;
+  --text:#0F172A; --text2:#5B6577; --text3:#98A1B0;
+  --primary:#2563EB; --primary-soft:#EFF6FF; --primary-line:#85B7EB; --primary-text:#185FA5;
+  --ok:#16A34A; --ok-soft:#ECFDF3; --danger:#DC2626; --danger-soft:#FCEBEB;
+  --switch-off:#C9CED8; --shadow:0 1px 2px rgba(15,23,42,.06),0 8px 24px rgba(15,23,42,.06);
+  --mono:ui-monospace,SFMono-Regular,Consolas,"Courier New",monospace;
+}
+body.dark{
+  --bg:#0B1220; --surface:#131C2E; --subtle:#0F1828; --border:#22304A; --border-2:#2C3D5C;
+  --text:#E8EDF5; --text2:#98A5B9; --text3:#6B7A90;
+  --primary:#3B82F6; --primary-soft:#16243C; --primary-line:#2C4B7C; --primary-text:#9CC4F5;
+  --ok:#34D399; --ok-soft:#0E2A22; --danger:#F87171; --danger-soft:#2A1416;
+  --switch-off:#39465E; --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.35);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);
+  font:400 14px/1.7 "Microsoft YaHei UI","Segoe UI",system-ui,sans-serif}
+.wrap{max-width:1000px;margin:0 auto;padding:40px 24px 80px}
+h1{font-size:24px;font-weight:600;margin:0 0 6px}
+h2{font-size:18px;font-weight:600;margin:52px 0 6px;padding-bottom:10px;border-bottom:1px solid var(--border)}
+h3{font-size:15px;font-weight:600;margin:28px 0 10px}
+p{margin:10px 0;color:var(--text2)}
+.lead{color:var(--text2);font-size:14px}
+.mono{font-family:var(--mono);font-size:12.5px;background:var(--subtle);border:1px solid var(--border);
+  border-radius:4px;padding:1px 5px;color:var(--text)}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:20px 22px;box-shadow:var(--shadow)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+.metric{background:var(--subtle);border-radius:8px;padding:14px 16px}
+.metric .k{font-size:12px;color:var(--text2)}
+.metric .v{font-size:24px;font-weight:600;line-height:1.3;margin-top:2px}
+.metric .u{font-size:12px;font-weight:400;color:var(--text3);margin-left:3px}
+.bad{color:var(--danger)} .good{color:var(--ok)} .pri{color:var(--primary-text)}
+table{border-collapse:collapse;width:100%;font-size:13px;margin:14px 0}
+th,td{border:1px solid var(--border);padding:9px 11px;text-align:left;vertical-align:top}
+th{background:var(--subtle);font-weight:600;white-space:nowrap}
+td.mono,th.mono{font-family:var(--mono);font-size:12px}
+.tag{display:inline-block;font-size:11px;line-height:16px;padding:0 7px;border-radius:20px;
+  background:var(--primary-soft);color:var(--primary-text);border:1px solid var(--primary-line)}
+.tag.red{background:var(--danger-soft);color:var(--danger);border-color:var(--danger)}
+.tag.gray{background:var(--subtle);color:var(--text2);border-color:var(--border)}
+ul,ol{margin:10px 0;padding-left:22px;color:var(--text2)}
+li{margin:5px 0}
+#themeBtn{position:absolute;top:40px;right:24px;background:var(--surface);color:var(--text);
+  border:1px solid var(--border-2);border-radius:8px;padding:7px 14px;font-size:13px;cursor:pointer;
+  font-family:inherit}
+#themeBtn:hover{border-color:var(--primary)}
+
+/* ---------- 高度对比条 ---------- */
+.chart{position:relative;margin:18px 0 4px}
+.axis{display:flex;gap:64px;align-items:flex-end;height:211px;padding-left:88px;position:relative}
+.barcol{display:flex;flex-direction:column;align-items:center}
+.bar{width:118px;border:1px solid var(--border-2);border-radius:8px;display:flex;flex-direction:column;overflow:hidden}
+.seg{flex:1;display:flex;align-items:center;justify-content:center;text-align:center;font-size:11px;
+  line-height:1.25;color:var(--text2);border-bottom:1px solid var(--border);padding:0 4px}
+.seg:last-child{border-bottom:0}
+.seg.hot{background:var(--danger-soft);color:var(--danger)}
+.seg.cool{background:var(--primary-soft);color:var(--primary-text)}
+.caps{display:flex;gap:64px;padding-left:88px;margin-top:10px}
+.caps div{width:118px;text-align:center;font-size:12px;color:var(--text2);line-height:1.5}
+.caps b{display:block;font-size:14px;color:var(--text)}
+.limitline{position:absolute;left:0;right:0;border-top:1.5px dashed var(--border-2)}
+.limitline span{position:absolute;left:2px;top:-19px;font-size:11.5px;color:var(--text3)}
+.limitline.high{border-color:var(--primary-line)}
+.limitline.high span{color:var(--primary-text)}
+
+/* ---------- 弹窗 1:1 部件 ---------- */
+.stage{display:flex;flex-direction:column;gap:26px;margin-top:18px}
+.mockwrap{overflow-x:auto;padding:4px 0 8px}
+.mockcap{font-size:12.5px;color:var(--text3);margin:14px 0 0}
+.mockcap b{color:var(--text2)}
+.dlg{width:720px;flex:0 0 auto;background:var(--surface);border:1px solid var(--border-2);
+  border-radius:10px;overflow:hidden;box-shadow:var(--shadow);
+  font:400 11px/1.45 "Microsoft YaHei UI","Segoe UI",system-ui,sans-serif;color:var(--text)}
+.dlg .tbar{height:30px;background:var(--subtle);border-bottom:1px solid var(--border);
+  display:flex;align-items:center;padding:0 12px;color:var(--text2);font-size:11px}
+.dlg .tbar .tb{margin-left:auto;letter-spacing:3px;color:var(--text3)}
+.dlg .head{height:55px;display:flex;align-items:center;gap:10px;padding:0 24px;border-bottom:1px solid var(--border)}
+.dlg .head .sub{color:var(--text2)}
+.dlg .head .sp{flex:1}
+.dlg .head .lbl{color:var(--text2)}
+.dlg .head .x{color:var(--text3);margin-left:14px}
+.dlg .tabs{height:44px;display:flex;align-items:center;gap:8px;padding:0 24px;
+  border-bottom:1px solid var(--border);background:var(--subtle)}
+.dlg .tab{height:28px;line-height:28px;padding:0 18px;border-radius:6px;color:var(--text2);
+  border:1px solid transparent;white-space:nowrap}
+.dlg .tab.on{background:var(--primary-soft);color:var(--primary-text);border-color:var(--primary-line);font-weight:600}
+.dlg .tab .bdg{font-style:normal;font-size:10px;margin-left:5px;padding:0 5px;border-radius:8px;
+  background:var(--primary);color:#fff}
+.dlg .body{padding:16px 24px;min-height:120px}
+.dlg .foot{height:59px;display:flex;align-items:center;gap:12px;padding:0 24px;
+  background:var(--subtle);border-top:1px solid var(--border)}
+.dlg .foot .sp{flex:1}
+.ico{width:12px;height:12px;border-radius:3px;background:var(--primary-soft);
+  border:1px solid var(--primary-line);display:inline-block;flex:0 0 auto}
+.ico.big{width:20px;height:20px;border-radius:5px}
+.card2{border:1px solid var(--border);border-radius:8px;overflow:hidden}
+.card2 .band{background:var(--subtle);border-bottom:1px solid var(--border);height:44px;
+  display:flex;align-items:center;gap:7px;padding:0 16px;font-weight:600;color:var(--text)}
+.card2 .cbody{padding:12px 16px 14px}
+.fr{display:grid;grid-template-columns:96px minmax(0,1fr);gap:12px;align-items:center;margin-bottom:12px}
+.fr:last-child{margin-bottom:0}
+.fr>label{color:var(--text2);align-self:center}
+.fr>label i{font-style:normal;color:var(--text3);font-size:10px}
+.ctl{display:flex;align-items:center;gap:8px;min-width:0}
+.ctl .grow{flex:1;min-width:0}
+.inp{height:32px;border:1px solid var(--border-2);border-radius:6px;background:var(--surface);
+  color:var(--text);display:flex;align-items:center;padding:0 10px;flex:1;min-width:0;
+  overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:11px}
+.inp.ph{color:var(--text3)}
+.inp.full{grid-column:1/-1}
+.hint{font-size:10px;color:var(--text3);margin:4px 0 0}
+.btn{height:32px;padding:0 14px;border-radius:6px;border:1px solid var(--border-2);
+  background:var(--surface);color:var(--text);display:inline-flex;align-items:center;
+  justify-content:center;white-space:nowrap;font-size:11px}
+.btn.ghost{background:var(--surface);color:var(--text2)}
+.btn.danger{background:var(--danger-soft);color:var(--danger);border-color:var(--danger)}
+.btn.primary{background:var(--primary);color:#fff;border-color:var(--primary);font-weight:600}
+.btn.sm{height:26px;padding:0 10px}
+.sw{width:34px;height:19px;border-radius:20px;background:var(--switch-off);position:relative;
+  flex:0 0 auto;display:inline-block}
+.sw::after{content:"";position:absolute;top:2.5px;left:2.5px;width:14px;height:14px;border-radius:50%;
+  background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25)}
+.sw.on{background:var(--ok)}
+.sw.on::after{left:17.5px}
+.sw.sm{width:28px;height:16px}
+.sw.sm::after{width:11px;height:11px;top:2.5px;left:2.5px}
+.sw.sm.on::after{left:14.5px}
+.srow{height:56px;display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--border)}
+.srow:last-child{border-bottom:0}
+.srow .txt{flex:1;min-width:0}
+.srow .st{font-weight:600;color:var(--text);display:block}
+.srow .ss{font-size:10px;color:var(--text3);display:block}
+.srow .sw{margin-left:auto}
+.sub{display:flex;align-items:center;gap:8px;padding:10px 0 10px 20px}
+.subcol{padding:6px 0 12px 20px;display:flex;flex-direction:column;gap:10px}
+.subrow{display:flex;align-items:center;gap:8px;flex-wrap:nowrap}
+.subcard{background:var(--subtle);border:1px solid var(--border);border-radius:6px;
+  padding:12px 14px;margin:6px 0 4px 20px}
+.subcard .stt{font-weight:600;color:var(--text);margin-bottom:4px}
+.mini{font-size:10px;color:var(--text3)}
+.stepper{display:inline-flex;align-items:center;border:1px solid var(--border-2);border-radius:6px;
+  height:32px;overflow:hidden}
+.stepper span{width:26px;text-align:center;color:var(--text2);border-right:1px solid var(--border)}
+.stepper span:last-child{border-right:0;border-left:1px solid var(--border)}
+.stepper b{width:56px;text-align:center;font-weight:400}
+.select{height:32px;border:1px solid var(--border-2);border-radius:6px;background:var(--surface);
+  display:inline-flex;align-items:center;justify-content:space-between;gap:10px;padding:0 10px;
+  color:var(--text);white-space:nowrap}
+.select .cv{color:var(--text3)}
+.coll{height:44px;display:flex;align-items:center;gap:8px;border-top:1px solid var(--border);
+  color:var(--text2);cursor:default}
+.coll .ck{color:var(--text3)}
+.coll .lk{color:var(--primary-text);margin-left:auto}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chip{height:26px;padding:0 12px;border-radius:6px;border:1px solid var(--border-2);
+  background:var(--surface);color:var(--text2);display:inline-flex;align-items:center;font-size:10px}
+.c2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.warnbox{border:1px solid var(--danger);background:var(--danger-soft);border-radius:8px;
+  padding:12px 14px;font-size:13px;color:var(--danger);margin:14px 0}
+.okbox{border:1px solid var(--ok);background:var(--ok-soft);border-radius:8px;
+  padding:12px 14px;font-size:13px;color:var(--ok);margin:14px 0}
+.check li{list-style:none;margin:7px 0}
+.check{padding-left:0}
+.check li::before{content:"☐";margin-right:8px;color:var(--text3)}
+.foot-note{font-size:12.5px;color:var(--text3);margin-top:40px;padding-top:16px;
+  border-top:1px solid var(--border)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<button id="themeBtn">切换暗色</button>
+
+<h1>「编辑定时任务」弹窗重设计</h1>
+<p class="lead">目标：把「必须滚动才能保存」的长表单，改成<strong>四个页签、固定头尾、任何配置状态都不滚动</strong>的常规桌面弹窗。WinTask V1.0.30 · 设计稿 v1</p>
+
+<div class="warnbox">
+<strong>结论先说：</strong>这不是审美问题，是尺寸问题。按截图的配置（每 N 单位 + 邮件通知全开）实测滚动内容 <strong>1641px</strong>，而被塞进的窗口高度上限只有 <strong>屏高 − 96px</strong>（1440p 上为 1344px，内容视口 1230px）。所以窗口被顶到屏高 93% 之后，仍然有 <strong>411px</strong> 漏在外面；在 1920×1080 笔记本上内容视口只有 870px，漏 <strong>771px</strong>。
+</div>
+
+<h2>一、诊断（全部为实测值，非估算）</h2>
+<p>用 <span class="mono">scripts/measure_dialog.py</span> 起真机 tkinter 打印 <span class="mono">winfo_reqheight()</span>，配合代码定位，共 4 条硬缺陷：</p>
+
+<div class="grid3">
+  <div class="metric"><div class="k">滚动内容总高（每 N 单位 + 邮件全开）</div><div class="v bad">1641<span class="u">px</span></div></div>
+  <div class="metric"><div class="k">窗口可用高度上限（1440p）</div><div class="v">1344<span class="u">px</span></div></div>
+  <div class="metric"><div class="k">超出量（1440p / 1080p）</div><div class="v bad">411 / 771<span class="u">px</span></div></div>
+  <div class="metric"><div class="k">「提醒与通知」单区占比</div><div class="v bad">54<span class="u">%</span></div></div>
+</div>
+
+<h3>1.1 高度都花在哪了</h3>
+<table>
+<thead><tr><th>分区</th><th>实测高</th><th>定位</th><th>问题</th></tr></thead>
+<tbody>
+<tr><td>基本信息</td><td class="mono">384px</td><td class="mono">task_scheduler.py:1212</td><td>6 行表单，本身合理</td></tr>
+<tr><td>执行计划</td><td class="mono">181 / 209 / 249px</td><td class="mono">:1326</td><td>随周期模式变（仅一次 / 按星期 / 每 N 单位），三种子面板同时挂在一个 181px 卡里，只有当前模式可见</td></tr>
+<tr><td class="bad">提醒与通知</td><td class="mono bad">894px</td><td class="mono">:1461</td><td><strong>元凶</strong>：3 个开关行 + 邮件子块 508px + 内嵌 417px 的 LabelFrame</td></tr>
+<tr><td>高级选项（折叠行）</td><td class="mono">44px</td><td class="mono">:1625</td><td>折得好，保留</td></tr>
+<tr><td>卡片留白</td><td class="mono">70px</td><td>—</td><td>分区卡内边距</td></tr>
+<tr><td><strong>合计（每 N 单位 + 邮件全开）</strong></td><td class="mono bad"><strong>1641px</strong></td><td>—</td><td>仅一次 / 按星期 分别为 1573 / 1601px</td></tr>
+</tbody>
+</table>
+
+<h3>1.2 「提醒与通知」894px 的构成</h3>
+<table>
+<thead><tr><th>层级</th><th>项</th><th>实测高</th><th>备注</th></tr></thead>
+<tbody>
+<tr><td>1 层</td><td>隐藏窗口运行（开关行）</td><td class="mono">80px</td><td rowspan="3"><span class="tag red">缺陷 A</span> 注释写「行高 60 → 52px」（<span class="mono">:1161</span>），但 <span class="mono">pady=14</span> + 双行文案实测 <strong>80px</strong>。3 行共 240px，按令牌应只 156px</td></tr>
+<tr><td>1 层</td><td>执行前提醒（开关行）</td><td class="mono">80px</td></tr>
+<tr><td>1 层</td><td>执行后邮件通知（开关行）</td><td class="mono">80px</td></tr>
+<tr><td>2 层</td><td>提前 N 秒子行</td><td class="mono">43px</td><td>合理</td></tr>
+<tr><td>2 层</td><td>开始/完成 两个子开关行</td><td class="mono">26px</td><td>合理</td></tr>
+<tr><td>2 层</td><td>收件人行</td><td class="mono">32px</td><td>合理</td></tr>
+<tr><td>3 层</td><td><strong>完成通知设置 LabelFrame</strong></td><td class="mono bad">417px</td><td><span class="tag red">缺陷 B</span> 第三层嵌套（<span class="mono">:1519</span>），自带标题占 81px 纯留白</td></tr>
+<tr><td>4 层</td><td>├ 等待运行结束开关行</td><td class="mono">80px</td><td>又是 80px 开关行</td></tr>
+<tr><td>4 层</td><td>├ 触发条件行</td><td class="mono">32px</td><td>—</td></tr>
+<tr><td>4 层</td><td>├ 捕获标准输出行</td><td class="mono">32px</td><td>—</td></tr>
+<tr><td>4 层</td><td>├ 模板占位符提示</td><td class="mono">44px</td><td><span class="tag red">缺陷 C</span> <span class="mono">wraplength=440</span>（<span class="mono">:1579</span>）折成 2 行</td></tr>
+<tr><td>4 层</td><td>├ 邮件主题行</td><td class="mono">32px</td><td>—</td></tr>
+<tr><td>4 层</td><td>├ 邮件正文 Text</td><td class="mono">64px</td><td><span class="mono">height=3</span>（<span class="mono">:1592</span>）</td></tr>
+<tr><td>4 层</td><td>└ 占位符芯片 2 行</td><td class="mono">52px</td><td>修订 34 刚由 1 行改 2 行</td></tr>
+</tbody>
+</table>
+
+<h3>1.3 窗口高度为什么会失控</h3>
+<p><span class="mono">task_scheduler.py:1039-1050</span> 的 <span class="mono">_fit_window()</span>：</p>
+<div class="card"><span class="mono">max_h = max(480, screen_h − 96)<br>height = min(content_req + header + footer + 52, max_h)<br>self.geometry(f"720x{height}")</span></div>
+<p>逻辑本身没错——它按内容自适应。问题是<strong>内容本身就 1641px，远超屏幕能给的高度</strong>，于是永远撞到上限、永远需要滚动。根子在内容结构，不在窗口计算。</p>
+
+<h3>1.4 现状 vs 方案：高度账</h3>
+<div class="chart">
+  <div class="axis">
+    <div class="limitline high" style="bottom:158px"><span>1440p 内容视口 1230px</span></div>
+    <div class="limitline" style="bottom:112px"><span>1080p 内容视口 870px</span></div>
+    <div class="barcol"><div class="bar" style="height:211px">
+      <div class="seg" style="flex:49.4">基本信息 384</div>
+      <div class="seg" style="flex:32">执行计划 249</div>
+      <div class="seg hot" style="flex:114.9">提醒与通知 894</div>
+      <div class="seg" style="flex:14.7">高级 44<br>留白 70</div>
+    </div></div>
+    <div class="barcol"><div class="bar" style="height:60px">
+      <div class="seg cool">最高页 469</div>
+    </div></div>
+  </div>
+  <div class="caps">
+    <div><b>现状 1641px</b>单列堆叠，<br>超出 1440p 视口 411px</div>
+    <div><b>改后 469px</b>页签分区，<br>从不滚动</div>
+  </div>
+</div>
+<p class="mockcap">条形按同一比例绘制（内容高 ÷ 7.78）。改后窗口总高 660px，只占 1440p 屏高的 46%、1080p 屏高的 61%。</p>
+
+<h2>二、设计令牌</h2>
+<p>不新增令牌体系，全部沿用 <span class="mono">theme.py</span> 已有键名（浅色为现用色板，暗色与现有 <span class="mono">_apply_theme()</span> 一致）。只<strong>新增 4 个页签专用令牌</strong>。</p>
+<div class="grid2">
+  <div class="card">
+    <h3 style="margin-top:0">浅色（现用）</h3>
+    <table><tbody>
+    <tr><td>页面底</td><td class="mono">bg #F5F6F8</td></tr>
+    <tr><td>卡片面</td><td class="mono">surface #FFFFFF</td></tr>
+    <tr><td>浅底带</td><td class="mono">subtle #F8FAFC</td></tr>
+    <tr><td>描边</td><td class="mono">border #E6E8EC</td></tr>
+    <tr><td>正文</td><td class="mono">text #0F172A</td></tr>
+    <tr><td>次要</td><td class="mono">text2 #5B6577</td></tr>
+    <tr><td>提示</td><td class="mono">text3 #98A1B0</td></tr>
+    <tr><td>主色</td><td class="mono">primary #2563EB</td></tr>
+    <tr><td>主色浅底</td><td class="mono">primary_soft #EFF6FF</td></tr>
+    <tr><td>成功</td><td class="mono">ok #16A34A</td></tr>
+    <tr><td>危险</td><td class="mono">danger #DC2626</td></tr>
+    </tbody></table>
+  </div>
+  <div class="card">
+    <h3 style="margin-top:0">暗色（已具备）</h3>
+    <table><tbody>
+    <tr><td>页面底</td><td class="mono">bg #0B1220</td></tr>
+    <tr><td>卡片面</td><td class="mono">surface #131C2E</td></tr>
+    <tr><td>浅底带</td><td class="mono">subtle #0F1828</td></tr>
+    <tr><td>描边</td><td class="mono">border #22304A</td></tr>
+    <tr><td>正文</td><td class="mono">text #E8EDF5</td></tr>
+    <tr><td>次要</td><td class="mono">text2 #98A5B9</td></tr>
+    <tr><td>提示</td><td class="mono">text3 #6B7A90</td></tr>
+    <tr><td>主色</td><td class="mono">primary #3B82F6</td></tr>
+    <tr><td>主色浅底</td><td class="mono">primary_soft #16243C</td></tr>
+    <tr><td>成功</td><td class="mono">ok #34D399</td></tr>
+    <tr><td>危险</td><td class="mono">danger #F87171</td></tr>
+    </tbody></table>
+  </div>
+</div>
+
+<h3>2.1 新增：页签令牌（4 个）</h3>
+<table>
+<thead><tr><th>令牌</th><th>值</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td class="mono">TAB_H</td><td class="mono">44</td><td>页签栏总高（与表单行高一致）</td></tr>
+<tr><td class="mono">TAB_PILL_H</td><td class="mono">28</td><td>单枚页签高</td></tr>
+<tr><td class="mono">TAB_GAP</td><td class="mono">8</td><td>页签间距</td></tr>
+<tr><td class="mono">ROW_SWITCH_H</td><td class="mono">56</td><td><strong>统一开关行高</strong>（替换现状实测的 80px）</td></tr>
+</tbody>
+</table>
+<p><strong>沿用既有：</strong>控件高 32 · 表单左标签列 96px 右对齐 · 间距 4/8/12/16/20/24 · 圆角 控件 6 / 卡片 8 / 弹窗 10 / 胶囊 20 · 字号 17/13/11/10（<span class="mono">FS_TITLE/SECTION/BODY/HINT</span>，修订 18 已收敛，本方案不动）。</p>
+
+<h2>三、改后效果图（1:1，720px 实际尺寸）</h2>
+<p>四个页签各自完整可见。<strong>固定区</strong>（头部 55px + 页签栏 44px + 底部 59px = 158px）在任何页签下都不变；<strong>仅内容区</strong>随页签切换，窗口高度按最高页固定，切换时窗口不跳。</p>
+<p class="mockcap"><strong>读法说明：</strong>第一节的数字是<b>实测</b>（可脚本复现）；本节起标注的页签高度是<b>设计目标值</b>——按下列压缩规则推算，需实施后用同一脚本回测确认。目标窗口总高 660px = 55 + 44 + 469 + 59 + 33 边距/标题栏。</p>
+
+<div class="stage">
+
+<!-- ============ 页签 1 ============ -->
+<div>
+<h3>页签 1 / 基本信息 — 内容 334px</h3>
+<div class="mockwrap"><div class="dlg">
+  <div class="tbar">编辑定时任务<span class="tb">— ▢ ✕</span></div>
+  <div class="head">
+    <span class="ico big"></span>
+    <span class="sub">ID 1789623335486 · 配置自动保存</span>
+    <span class="sp"></span><span class="lbl">启用</span><span class="sw on"></span><span class="x">✕</span>
+  </div>
+  <div class="tabs">
+    <div class="tab on">基本信息</div><div class="tab">执行计划</div>
+    <div class="tab">提醒与通知</div><div class="tab">高级</div>
+  </div>
+  <div class="body">
+    <div class="card2">
+      <div class="band"><span class="ico"></span>基本信息</div>
+      <div class="cbody">
+        <div class="fr"><label>任务名称</label><div class="ctl"><div class="inp">222</div></div></div>
+        <div class="fr"><label>分组</label><div class="ctl"><div class="select" style="width:160px">BKSQL<span class="cv">▾</span></div></div></div>
+        <div class="fr"><label>动作类型</label><div class="ctl"><div class="select" style="width:160px">▶ 启动<span class="cv">▾</span></div></div></div>
+        <div class="fr"><label>程序路径</label><div class="ctl">
+          <div class="inp grow">E:\AI-tools\WinTask_v1.0.30\WinTask\1.CMD</div>
+          <span class="btn ghost">浏览…</span></div></div>
+        <div class="fr"><label>命令参数 <i>可选</i></label><div class="ctl"><div class="inp ph grow">可选，传给程序的参数</div></div></div>
+        <div class="fr" style="margin-bottom:0"><label>工作目录 <i>可选</i></label><div class="ctl">
+          <div class="inp ph grow"></div><span class="btn ghost">浏览…</span>
+          <span class="hint" style="margin:0">留空 = 程序自身所在目录（推荐）</span></div></div>
+      </div>
+    </div>
+  </div>
+  <div class="foot">
+    <span class="btn danger">删除任务</span>
+    <span style="color:var(--text2)">下次执行: 09-24 16:00（3 小时后）</span>
+    <span class="sp"></span><span class="btn ghost">取消</span><span class="btn primary">保存</span>
+  </div>
+</div></div>
+<p class="mockcap">现状实测 384px → 改后目标 <b>334px</b>：把「留空 = 程序自身所在目录」的说明从独立提示行挪到同行右侧（原占 18px，且原为两行文案挤在同一行内）。</p>
+</div>
+
+<!-- ============ 页签 2 ============ -->
+<div>
+<h3>页签 2 / 执行计划 — 内容 232px（最坏模式：每 N 单位）</h3>
+<div class="mockwrap"><div class="dlg">
+  <div class="tbar">编辑定时任务<span class="tb">— ▢ ✕</span></div>
+  <div class="head">
+    <span class="ico big"></span>
+    <span class="sub">ID 1789623335486 · 配置自动保存</span>
+    <span class="sp"></span><span class="lbl">启用</span><span class="sw on"></span><span class="x">✕</span>
+  </div>
+  <div class="tabs">
+    <div class="tab">基本信息</div><div class="tab on">执行计划</div>
+    <div class="tab">提醒与通知</div><div class="tab">高级</div>
+  </div>
+  <div class="body">
+    <div class="card2">
+      <div class="band"><span class="ico"></span>执行计划</div>
+      <div class="cbody">
+        <div class="fr"><label>时间</label><div class="ctl">
+          <div class="select" style="width:96px">16:00<span class="cv">▾</span></div>
+          <div class="select" style="width:130px;margin-left:auto">每 N 单位<span class="cv">▾</span></div>
+        </div></div>
+        <div class="fr"><label>间隔</label><div class="ctl">
+          <span style="color:var(--text2)">每</span>
+          <span class="stepper"><span>−</span><b>1</b><span>＋</span></span>
+          <div class="select" style="width:92px">天<span class="cv">▾</span></div>
+        </div></div>
+        <div class="fr"><label>选项</label><div class="ctl">
+          <span class="sw on"></span><span style="color:var(--text2)">排除周末</span>
+          <span class="sw" style="margin-left:14px"></span><span style="color:var(--text2)">对齐整点</span>
+        </div></div>
+        <div class="fr" style="margin-bottom:0"><label></label><div class="ctl">
+          <span class="hint" style="margin:0">（从起始日按「时间」每 1 天；起始日 09-24 首次执行为今日 16:00）</span>
+        </div></div>
+      </div>
+    </div>
+  </div>
+  <div class="foot">
+    <span class="btn danger">删除任务</span>
+    <span style="color:var(--text2)">下次执行: 09-24 16:00（3 小时后）</span>
+    <span class="sp"></span><span class="btn ghost">取消</span><span class="btn primary">保存</span>
+  </div>
+</div></div>
+<p class="mockcap">「仅一次 / 按星期重复 / 每 N 单位」三套子面板<b>现状实测高 181 / 209 / 249px</b>（三块同时挂在一个卡里，只有当前模式可见）；改后目标 <b>172 / 200 / 232px</b>（省掉模式切换区的重复标题行）。窗口高度<b>按最高的 232px 固定</b>，切模式时不跳动。</p>
+</div>
+
+<!-- ============ 页签 3 ============ -->
+<div>
+<h3>页签 3 / 提醒与通知 — 内容 469px（最坏：邮件通知全开）</h3>
+<div class="mockwrap"><div class="dlg">
+  <div class="tbar">编辑定时任务<span class="tb">— ▢ ✕</span></div>
+  <div class="head">
+    <span class="ico big"></span>
+    <span class="sub">ID 1789623335486 · 配置自动保存</span>
+    <span class="sp"></span><span class="lbl">启用</span><span class="sw on"></span><span class="x">✕</span>
+  </div>
+  <div class="tabs">
+    <div class="tab">基本信息</div><div class="tab">执行计划</div>
+    <div class="tab on">提醒与通知</div><div class="tab">高级</div>
+  </div>
+  <div class="body">
+    <div class="card2">
+      <div class="band"><span class="ico"></span>提醒与通知</div>
+      <div class="cbody" style="padding:0 16px">
+        <div class="srow"><div class="txt"><span class="st">隐藏窗口运行</span>
+          <span class="ss">仅「启动」动作可用</span></div><span class="sw"></span></div>
+        <div class="srow" style="height:auto;padding:10px 0">
+          <div class="txt"><span class="st">执行前提醒</span>
+            <span class="ss">到点前弹出系统通知</span></div><span class="sw on"></span></div>
+        <div class="sub" style="padding-top:0">
+          <span style="color:var(--text2)">提前</span>
+          <span class="stepper" style="height:26px"><span>−</span><b style="width:44px">60</b><span>＋</span></span>
+          <span class="mini">秒 · 通知内容沿用任务名称</span></div>
+        <div class="srow" style="height:auto;padding:10px 0;border-top:1px solid var(--border)">
+          <div class="txt"><span class="st">执行后邮件通知</span>
+            <span class="ss">开启后展开收件人与子选项</span></div><span class="sw on"></span></div>
+        <div class="subcol" style="padding-top:0">
+          <div class="subrow"><span style="color:var(--text2)">执行开始时通知</span><span class="sw sm on"></span>
+            <span style="color:var(--text2);margin-left:16px">执行完成后通知</span><span class="sw sm on"></span></div>
+          <div class="subrow"><span style="color:var(--text2)">收件人:</span>
+            <div class="inp" style="max-width:280px"></div>
+            <span class="mini">留空用设置中的默认收件人</span></div>
+        </div>
+        <div class="subcard">
+          <div class="stt">完成通知设置（子进程退出后触发）</div>
+          <div class="srow" style="border:0;height:auto;padding:6px 0">
+            <div class="txt"><span class="st">等待程序运行结束再通知</span></div><span class="sw on"></span></div>
+          <div class="subrow" style="padding:2px 0 4px">
+            <span style="color:var(--text2)">触发条件:</span>
+            <div class="select" style="width:150px;height:26px">总是<span class="cv">▾</span></div>
+            <span style="color:var(--text2);margin-left:20px">捕获标准输出</span><span class="sw sm"></span>
+            <span class="mini">末尾 200 行</span></div>
+          <div class="coll"><span class="ck">▸</span><span style="color:var(--text)">邮件模板</span>
+            <span class="mini">留空用默认 · 9 个可用占位符</span><span class="lk">展开</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="foot">
+    <span class="btn danger">删除任务</span>
+    <span style="color:var(--text2)">下次执行: 09-24 16:00（3 小时后）</span>
+    <span class="sp"></span><span class="btn ghost">取消</span><span class="btn primary">保存</span>
+  </div>
+</div></div>
+<p class="mockcap">这一页从 <b>894px 压到 469px</b>，动了四刀：① 开关行 80 → 56px，3 行省 72px；② LabelFrame 的标题带省掉（改浅底子卡），省 81px；③ 触发条件与捕获输出并成一行，省 32px；④ 邮件模板改为<b>默认折叠</b>，提示 / 主题 / 正文 / 芯片 4 项共约 200px 收起，需要时才展开。</p>
+</div>
+
+<!-- ============ 页签 3 展开态 ============ -->
+<div>
+<h3>页签 3 · 邮件模板展开态 — 内容 669px</h3>
+<div class="mockwrap"><div class="dlg">
+  <div class="tbar">编辑定时任务<span class="tb">— ▢ ✕</span></div>
+  <div class="head">
+    <span class="ico big"></span>
+    <span class="sub">ID 1789623335486 · 配置自动保存</span>
+    <span class="sp"></span><span class="lbl">启用</span><span class="sw on"></span><span class="x">✕</span>
+  </div>
+  <div class="tabs">
+    <div class="tab">基本信息</div><div class="tab">执行计划</div>
+    <div class="tab on">提醒与通知</div><div class="tab">高级</div>
+  </div>
+  <div class="body">
+    <div class="card2">
+      <div class="band"><span class="ico"></span>提醒与通知</div>
+      <div class="cbody" style="padding:0 16px">
+        <div class="subcard" style="margin:12px 0">
+          <div class="stt">完成通知设置（子进程退出后触发）</div>
+          <div class="srow" style="border:0;height:auto;padding:6px 0">
+            <div class="txt"><span class="st">等待程序运行结束再通知</span></div><span class="sw on"></span></div>
+          <div class="subrow" style="padding:2px 0 4px">
+            <span style="color:var(--text2)">触发条件:</span>
+            <div class="select" style="width:150px;height:26px">仅失败(退出码≠0)<span class="cv">▾</span></div>
+            <span style="color:var(--text2);margin-left:20px">捕获标准输出</span><span class="sw sm on"></span>
+            <span class="mini">末尾 200 行</span></div>
+          <div class="coll" style="border-top:1px solid var(--border)"><span class="ck">▾</span>
+            <span style="color:var(--text)">邮件模板</span>
+            <span class="mini">留空用默认 · 9 个可用占位符</span><span class="lk">收起</span></div>
+          <div style="padding:4px 0 0">
+            <div class="mini" style="margin-bottom:8px">可用占位符（点击插入到正文光标处）</div>
+            <div class="chips">
+              <span class="chip">{exit_code}</span><span class="chip">{duration}</span>
+              <span class="chip">{status}</span><span class="chip">{stdout}</span>
+              <span class="chip">{name}</span><span class="chip">{time}</span>
+              <span class="chip">{action}</span><span class="chip">{detail}</span>
+              <span class="chip">{host}</span>
+            </div>
+            <div class="fr" style="grid-template-columns:60px 1fr;margin:10px 0 8px">
+              <label style="color:var(--text2)">主题:</label>
+              <div class="ctl"><div class="inp ph">[{status}] {name} 于 {time} 结束（退出码 {exit_code}）</div></div></div>
+            <div class="fr" style="grid-template-columns:60px 1fr;margin-bottom:0">
+              <label style="color:var(--text2);align-self:start;padding-top:8px">正文:</label>
+              <div class="ctl" style="align-items:stretch">
+                <div class="inp" style="height:74px;align-items:flex-start;padding:8px 10px;white-space:normal;color:var(--text2)">任务 {name} 已结束。<br>状态：{status}　退出码：{exit_code}　耗时：{duration}<br>输出尾部：<br>{stdout}</div>
+              </div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="foot">
+    <span class="btn danger">删除任务</span>
+    <span style="color:var(--text2)">下次执行: 09-24 16:00（3 小时后）</span>
+    <span class="sp"></span><span class="btn ghost">取消</span><span class="btn primary">保存</span>
+  </div>
+</div></div>
+<p class="mockcap">展开后内容 669px，<b>1080p 视口 870px 仍然装得下</b>——也就是说本方案下任何配置状态都不需要滚动。芯片由 2 行 3 列改为自动换行的 9 枚，不再有"最右两枚被裁在窗口外"的问题。</p>
+</div>
+
+<!-- ============ 页签 4 ============ -->
+<div>
+<h3>页签 4 / 高级 — 内容 171px（展开态）</h3>
+<div class="mockwrap"><div class="dlg">
+  <div class="tbar">编辑定时任务<span class="tb">— ▢ ✕</span></div>
+  <div class="head">
+    <span class="ico big"></span>
+    <span class="sub">ID 1789623335486 · 配置自动保存</span>
+    <span class="sp"></span><span class="lbl">启用</span><span class="sw on"></span><span class="x">✕</span>
+  </div>
+  <div class="tabs">
+    <div class="tab">基本信息</div><div class="tab">执行计划</div>
+    <div class="tab">提醒与通知</div><div class="tab on">高级<i class="bdg">2</i></div>
+  </div>
+  <div class="body">
+    <div class="card2">
+      <div class="band"><span class="ico"></span>高级选项</div>
+      <div class="cbody">
+        <div class="fr"><label>结束日期</label><div class="ctl">
+          <div class="inp" style="width:140px">2026-12-31</div>
+          <span class="hint" style="margin:0">留空表示永久有效</span></div></div>
+        <div class="srow" style="height:auto;padding:8px 0;border-top:1px solid var(--border);border-bottom:0">
+          <div class="txt"><span class="st">启用排除时间段</span>
+            <span class="ss">目标时间落在该窗口内则当天跳过</span></div><span class="sw on"></span></div>
+        <div class="sub" style="padding:2px 0 0">
+          <span style="color:var(--text2)">从</span>
+          <div class="select" style="width:92px;height:28px">22:00<span class="cv">▾</span></div>
+          <span style="color:var(--text2)">至</span>
+          <div class="select" style="width:92px;height:28px">06:00<span class="cv">▾</span></div>
+          <span class="mini">支持跨午夜</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="foot">
+    <span class="btn danger">删除任务</span>
+    <span style="color:var(--text2)">下次执行: 09-24 16:00（3 小时后）</span>
+    <span class="sp"></span><span class="btn ghost">取消</span><span class="btn primary">保存</span>
+  </div>
+</div></div>
+<p class="mockcap">原来是内容最底部一行折叠条，"已配置 N 项"徽章要滚到最后才看得见。现在升为独立页签，<b>徽章直接挂在页签上</b>——不切页也知道高级项配了几条。</p>
+</div>
+
+</div>
+
+<h2>四、组件规范</h2>
+<table>
+<thead><tr><th>组件</th><th>规格</th><th>现状 → 改后</th></tr></thead>
+<tbody>
+<tr><td>页签栏</td><td>高 44 · 枚高 28 · 间距 8 · 选中＝主色浅底 + 主色描边 + 600 字重 · 左侧内边距 24</td><td class="mono">新增（原无）</td></tr>
+<tr><td>开关行</td><td>高 <strong>56</strong> · 标题 11px 600 + 副标题 10px 紧随 · 开关右对齐 · 下 1px 分隔线</td><td class="mono">80px → 56px（−30%）</td></tr>
+<tr><td>缩进子行</td><td>左缩进 20 · 与父行同段落感，不加框</td><td class="mono">保留</td></tr>
+<tr><td>子卡（替代 LabelFrame）</td><td>浅底 + 1px 描边 + 圆角 6 · 标题用 11px 600 行内文字，<strong>不用 group 标题框</strong></td><td class="mono">LabelFrame 417px → 子卡（省 81px 标题留白）</td></tr>
+<tr><td>折叠行</td><td>高 44 · ▸/▾ 箭头 + 标题 + 右侧"展开/收起"链接 · 用于邮件模板</td><td class="mono">新增</td></tr>
+<tr><td>输入 / 下拉 / 步进器</td><td>高 32 · 圆角 6 · 描边 #D3D1C7 · 步进器 ± 26px 宽</td><td class="mono">沿用（无改动）</td></tr>
+<tr><td>页脚</td><td>高 59 · 浅底 · 左「删除任务」+ 下次执行预览，右「取消 / 保存」</td><td class="mono">沿用（无改动）</td></tr>
+</tbody>
+</table>
+
+<h2>五、逐项对照表</h2>
+<table>
+<thead><tr><th style="width:30%">项目</th><th style="width:38%">现状</th><th style="width:32%">本方案</th></tr></thead>
+<tbody>
+<tr><td>整体结构</td><td>单列 4 段纵向堆叠，1573px</td><td><strong>4 页签</strong>，最高页 469px</td></tr>
+<tr><td>滚动</td><td>1440p 溢出 343px；1080p 溢出 703px</td><td><strong>永不滚动</strong>（模板展开态 669px 亦容纳）</td></tr>
+<tr><td>窗口高度</td><td>撞上限 1344px（屏高 93%），底部内容被裁</td><td>固定 660px（屏高 46%），切换页签不跳动</td></tr>
+<tr><td>开关行高</td><td>实测 80px（注释声称 52px，不符）</td><td>56px，与令牌一致</td></tr>
+<tr><td>完成通知设置</td><td>第 3 层嵌套 LabelFrame，417px</td><td>浅底子卡，标题行内化</td></tr>
+<tr><td>邮件模板</td><td>常驻展开，占约 200px</td><td>默认折叠，用时展开</td></tr>
+<tr><td>占位符芯片</td><td>2 行 × 3 枚（修订 34 为防裁切所改）</td><td>自动换行 9 枚，一行装得下 5 枚</td></tr>
+<tr><td>高级项可见性</td><td>折叠条在内容最末，"已配置 N 项"需滚动才见</td><td>独立页签，徽章挂在页签上</td></tr>
+<tr><td>保存按钮</td><td>固定页脚可见，但需先滚动才能确认所填内容</td><td>固定页脚 + 内容全可见</td></tr>
+<tr><td>校验失败定位</td><td>弹 messagebox，用户要自己找字段</td><td><strong>自动跳到出错页签 + 该页签标红</strong></td></tr>
+</tbody>
+</table>
+
+<h2>六、tkinter 落地矩阵</h2>
+<table>
+<thead><tr><th style="width:26%">设计需求</th><th style="width:50%">实现路径</th><th style="width:12%">难度</th></tr></thead>
+<tbody>
+<tr><td>页签切换</td><td><strong>推荐：自绘分段控件 + 4 个 Frame 用 <span class="mono">grid(row=0,column=0,sticky="nsew")</span> 同位置叠放，切换时 <span class="mono">tkraise()</span></strong>。与项目现有 <span class="mono">Dropdown / ToggleSwitch / RoundedButton</span> 自绘风格统一，不必去驯服 ttk.Notebook 的 Windows 原生皮肤。备选：<span class="mono">ttk.Notebook</span> + clam 主题自定义。</td><td>中</td></tr>
+<tr><td>固定头尾 + 中部内容</td><td>沿用现有 grid 骨架：<span class="mono">row=0</span> 头部 / <span class="mono">row=1</span> 页签栏 / <span class="mono">row=2</span> 内容（<span class="mono">weight=1</span>）/ <span class="mono">row=3</span> 页脚。去掉 Canvas + Scrollbar（<span class="mono">:999-1037</span>）。</td><td>低</td></tr>
+<tr><td>按最高页定高</td><td><span class="mono">_fit_window()</span> 改为：对 4 个 page 依次 <span class="mono">update_idletasks()</span> 取最大 <span class="mono">winfo_reqheight()</span>，加固定区高度后 <span class="mono">geometry()</span> 一次。<strong>切换页签时重复调用是幂等的</strong>，窗口不会缩。</td><td>低</td></tr>
+<tr><td>折叠行</td><td>项目已有成熟写法（<span class="mono">_advanced_row</span> / <span class="mono">_toggle_advanced</span>，<span class="mono">:1625-1651</span>），直接复用同一套 <span class="mono">pack/pack_forget</span> 模式。</td><td>低</td></tr>
+<tr><td>开关行 56px</td><td>改 <span class="mono">_switch_row</span>（<span class="mono">:1158</span>）的 <span class="mono">pady 14 → 7</span>，实测微调到位。<strong>注意：这是全局改动</strong>，其它对话框若也用 <span class="mono">_switch_row</span> 会一起变矮（本弹窗内复用 5 处）。</td><td>低</td></tr>
+<tr><td>页签校验标红</td><td><span class="mono">_ok()</span> 校验失败时记录首个出错页签索引 → 切页 + 该 <span class="mono">RoundedChip</span> 底色改 <span class="mono">danger_soft</span>。</td><td>低</td></tr>
+<tr><td>页签角标</td><td>复用现有 <span class="mono">advanced_badge</span> 的 <span class="mono">Label(padx/pady)</span> 写法，改为挂在页签容器右侧。</td><td>低</td></tr>
+<tr><td><span class="mono">_sync_dropdowns()</span> 兼容</td><td>该函数按<b>属性名</b>遍历（<span class="mono">hour_dd / minute_dd / …</span>），不依赖控件挂在哪一页 → <strong>跨页签无需改动</strong>。</td><td>无</td></tr>
+<tr><td>Esc / 点窗外关闭</td><td>由基类 <span class="mono">ThemedDialog._bind_dialog_dismiss</span> 统一处理，不受页签改造影响。</td><td>无</td></tr>
+</tbody>
+</table>
+
+<div class="okbox">
+<strong>改动面收敛：</strong>全部落在 <span class="mono">TaskEditDialog</span> 一个类内（<span class="mono">_build_scrollable</span> / <span class="mono">_build_ui</span> / <span class="mono">_fit_window</span> / <span class="mono">_switch_row</span> / 4 个 <span class="mono">_build_*_section</span>）。<span class="mono">ExportConfigDialog</span> / <span class="mono">EmailSettingsDialog</span> 等其它对话框<strong>不动</strong>。
+</div>
+
+<h2>七、分期实施</h2>
+<table>
+<thead><tr><th style="width:10%">期</th><th style="width:44%">内容</th><th>收益</th></tr></thead>
+<tbody>
+<tr><td><span class="tag">P0</span></td><td>页签化（4 页）+ 去掉滚动容器 + 按最高页定高 +「完成通知设置」降为子卡 + 邮件模板默认折叠 + 开关行 80 → 56px</td><td>直接消灭用户抱怨：<strong>不滚动、窗口高度砍半</strong>。交付后可回归验证「任何状态不出现滚动条」</td></tr>
+<tr><td><span class="tag">P1</span></td><td>校验失败自动跳到出错页签并标红 + 高级徽章挂页签 + 页签切换快捷键 <span class="mono">Ctrl+1..4</span></td><td>长表单改成页签后的副作用治理（"错误在哪一页"）</td></tr>
+<tr><td><span class="tag gray">P2</span></td><td>页签栏左右箭头（窄屏时页签可横滚）+ 记住上次停留页签 + 首页「基本信息」补一个动作类型图标预览</td><td>细节打磨，可延后</td></tr>
+</tbody>
+</table>
+
+<h2>八、验收清单</h2>
+<ul class="check">
+<li>四个页签均无滚动条（含「提醒与通知」在邮件通知全开 + 模板展开的最坏状态）</li>
+<li>窗口总高 ≤ 700px；1440p 下占屏高比例 &lt; 50%</li>
+<li>切换页签时窗口高度<strong>不变</strong>（按最高页固定），位置不移动</li>
+<li>页脚「保存 / 取消」在任何页签下均完整可见，不被裁切</li>
+<li>开关行实测高 = 56±2px，与 <span class="mono">ROW_SWITCH_H</span> 令牌一致（写一条断言测试锁死）</li>
+<li>「完成通知设置」不再是第三层嵌套的 group 标题框</li>
+<li>9 个占位符芯片无一被裁出容器外（含窗口最小宽 660px 时）</li>
+<li>「已配置 N 项」徽章在不进入高级页时也可见</li>
+<li>保存校验失败 → 自动跳到出错页签</li>
+<li>Esc / 点弹窗外 / 右上 ✕ / 取消 四条关闭路径行为不变</li>
+<li>浅色 / 暗色两套主题下页签选中态都清晰可辨</li>
+<li>旧测试不受影响：<span class="mono">test_dialog.py / test_groups.py / test_workdir_rev13.py / test_dangerous_save_confirm.py</span> 全绿</li>
+</ul>
+
+<h2>九、待确认问题</h2>
+<table>
+<thead><tr><th style="width:34%">问题</th><th style="width:33%">推荐方案</th><th style="width:33%">替代方案</th></tr></thead>
+<tbody>
+<tr><td>页签是否拆成 4 个？（高级只有 2 项）</td><td><strong>4 个</strong>——"高级"独立后页签栏语义对称，且徽章有地方挂</td><td>3 个（高级并回基本信息页尾部折叠条），页签栏更简洁但基本信息页会长到 ~420px</td></tr>
+<tr><td>邮件模板默认折叠还是展开？</td><td><strong>默认折叠</strong>——90% 用户用默认模板；已填过自定义模板的老任务自动展开</td><td>常驻展开，则该页 669px，仍不滚动</td></tr>
+<tr><td>是否保留「完成通知设置」这个三层结构？</td><td><strong>保留语义、去掉标题框</strong>——改成浅底子卡，视觉层级靠底色而非 group 边框</td><td>彻底摊平到与其它子项同级，省 12px 但失去分组感</td></tr>
+<tr><td>开关行 80 → 56px 是否全局生效？</td><td><span class="mono">_switch_row</span> 是本弹窗私有方法，<strong>只影响本弹窗</strong>（已核对：其它对话框未调用）</td><td>如需保守，只在页签 3 内加 <span class="mono">compact=True</span> 参数</td></tr>
+<tr><td>窗口宽度是否从 720 加宽？</td><td><strong>保持 720</strong>——本方案高度问题已解决，加宽会让表单行变长反而难扫读</td><td>加到 780 可让页签 2 的"时间 + 周期"更宽松</td></tr>
+</tbody>
+</table>
+
+<h2>十、保留清单（本方案明确不动的东西）</h2>
+<ul>
+<li>固定头部：铅笔图标 · ID 副标题 · 「启用」开关 · 右上关闭 —— 修订 25 刚去重过，<strong>形态不动</strong></li>
+<li>页脚四项：删除任务 / 下次执行预览 / 取消 / 保存 —— <strong>顺序、位置、样式全不动</strong></li>
+<li>分组的「＋新建分组…」下拉交互、星期芯片、今天/明天/自定义 快捷按钮、对齐整点、排除周末</li>
+<li>9 个邮件模板占位符的<strong>集合与语义</strong>（<span class="mono">{name}{action}{time}{exit_code}{duration}{status}{detail}{stdout}{host}</span>）</li>
+<li>「工作目录」留空 = 程序自身所在目录（修订 13 的行为契约）</li>
+<li>浅色 / 暗色色板键名与 <span class="mono">_apply_theme()</span> 机制</li>
+<li>遮罩层、Esc / 点窗外关闭、<span class="mono">grab_set()</span> 失败降级逻辑</li>
+</ul>
+
+<p class="foot-note">设计稿 v1 · 基于 WinTask V1.0.30 源码实测（<span class="mono">task_scheduler.py</span> 7150 行）· 诊断脚本 <span class="mono">scripts/measure_dialog.py</span> 可复现全部数字 · 效果图为 HTML 绘制，1:1 尺寸（720px 宽），非截图</p>
+</div>
+
+<script>
+document.getElementById('themeBtn').addEventListener('click', function(){
+  var d = document.body.classList.toggle('dark');
+  this.textContent = d ? '切换浅色' : '切换暗色';
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,27 @@
+# -*- coding: utf-8 -*-
+# WinTask 依赖清单（锁版本，保证出包可复现）
+#
+# 用法：
+#   字节级完整复现（含传递依赖）： pip install -r requirements.lock.txt
+#   仅安装顶层（日常开发 / 构建）： pip install -r requirements.txt
+#
+# 本清单版本与「分享包·构建说明」记录的构建环境一致：
+#   Python 3.13.12 + PyInstaller 6.21.0 + pywin32 312 + pystray 0.19.5 + Pillow 12.3.0
+# 各包精确版本由 requirements.lock.txt 锁定（pip freeze 全量导出）。
+# -------------------------------------------------------------------------------
+
+# ===== 运行时依赖（会被 PyInstaller 打进 WinTask.exe / _internal/）=====
+pillow==12.3.0          # 托盘图标 / 窗口图标（PIL：Image / ImageDraw / ImageSequence / ImageTk）
+pystray==0.19.5         # 系统托盘（Windows 实现依赖 pywin32）
+pywin32==312            # 托盘与注册表/开机自启底层（pystray 传递依赖，本机显式锁定以稳定）
+
+# ===== 构建 / 出包工具 =====
+pyinstaller==6.21.0     # onedir 打包（--noconfirm --clean，见 WinTask.spec）
+
+# ===== 测试 =====
+pytest==9.1.1
+pytest-timeout==2.4.0   # pytest 超时守护（防 headless GUI 用例挂死 mainloop）
+
+# ===== 质量闸门（lint / 类型，不影响产物）=====
+ruff==0.16.7            # 配置见 pyproject.toml [tool.ruff]
+mypy==2.3.1             # 配置见 pyproject.toml [tool.mypy]

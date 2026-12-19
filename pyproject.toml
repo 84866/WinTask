@@ -1,0 +1,69 @@
+# -*- coding: utf-8 -*-
+# WinTask 工程配置
+#
+# - pytest:        测试套件（pythonpath=["."] 让 pytest 能 import 工程根目录模块）
+# - ruff:          P0-1 CI 加固引入的 lint 闸门（详见 .github/workflows/ci.yml）
+# - mypy:          P0-1 CI 加固引入的静态类型闸门
+
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+addopts = "-ra -q"
+
+# ---------------------------------------------------------------------------
+# ruff —— 快速 lint / 现代化（PEP 8 + pyflakes + pyupgrade）
+#
+# 选择高信号、低误报的规则集：
+#   F    pyflakes         未使用导入 / 未定义名 / 重复定义（实打实的 bug 捕手）
+#   E4   E7   E9          pycodestyle 语法/结构类错误
+#   I    isort            import 排序（自动修复）
+#   UP   pyupgrade        PEP 585/604 等现代化（自动修复，仅动注解/导入，运行时等价）
+#
+# 刻意忽略的规则（对本桌面程序为假阳性或属设计取舍，均有注释说明）：
+#   BLE001  盲捕 Exception —— 桌面 GUI 的韧性兜底，40+ 处为有意设计
+#   S110    try/except/pass —— 同上，UI 回调里吞掉非致命异常是有意行为
+#   DTZ     datetime 未带时区 —— 本程序是「Windows 本地时间」调度器，naive 时间是刻意选择
+#   SIM/PLR/B/PLC/UP035/RUF012/S112/RUF013 —— 风格类或 tkinter 误报，暂不纳入硬性闸门
+# ---------------------------------------------------------------------------
+[tool.ruff]
+target-version = "py313"
+line-length = 100
+# 测试目录不纳入硬性 lint 闸门（与 mypy 一致）——测试 import 模式宽松，
+# 既有 F401 属历史债务，不在「开机自启」本次改动范围内。
+exclude = ["tests", ".venv", "venv", "dist", "build", "__pycache__", "release"]
+
+[tool.ruff.lint]
+select = ["F", "E4", "E7", "E9", "I", "UP"]
+ignore = [
+    "BLE001",   # 有意设计的盲捕 Exception（GUI 韧性）
+    "S110",     # 有意设计的 try/except/pass（非致命 UI 回调）
+    "DTZ",      # 本地时间调度器，naive datetime 是刻意选择
+    "SIM",      # 简化 if/合并分支等风格建议，非缺陷
+    "PLR",      # 复杂度/长度类风格，暂不强制
+    "B",        # 活泼度/正确性风格（如无用表达式），按需日后开启
+    "PLC",      # 导入别名等风格
+    "UP035",    # 弃用导入别名，9 处为 typing 兼容写法，保留
+    "RUF012",   # 可变类属性默认值，本程序用 __init__ 内赋值规避
+    "S112",     # try/except/continue，少数轮询循环的刻意写法
+    "RUF013",   # 隐式 Optional（def x(a=None) 未标 Optional），单独在 mypy 处理
+]
+
+# ---------------------------------------------------------------------------
+# mypy —— 静态类型检查
+#
+# - ignore_missing_imports: PIL/pystray 为可选依赖，且无类型桩
+# - 关闭 tkinter 桩噪声：tkinter 的 typeshed 桩对 **dict 样式配置 / 动态挂属性
+#   / lambda 回调会大量误报，关掉 arg-type / attr-defined / misc；
+#   保留 call-arg（抓「少传参数/未绑定方法调用」这类真 bug）与 assignment
+#   （隐式 Optional），正是它们抓出了 _execute_task 里把实例方法当类方法调用的缺陷。
+# ---------------------------------------------------------------------------
+[tool.mypy]
+python_version = "3.13"
+ignore_missing_imports = true
+warn_unused_ignores = false
+warn_redundant_casts = false
+disable_error_code = ["arg-type", "attr-defined", "misc"]

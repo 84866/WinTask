@@ -1,0 +1,74 @@
+# ============================================================
+# WinTask 源码仓库排除规则（基于 github-one-sentence-upload 模板）
+# 原则：只提交源码 + 技术文档 + 运行必需资源；二进制产物、内部状态、凭据一律排除
+# ============================================================
+
+# --- 内部状态 / 可能含凭据（最高优先级，绝不能上传）---
+.workbuddy/
+.pil/
+config/
+.env
+.env.*
+*.env
+*.pem
+id_rsa
+id_ed25519
+*_credentials*
+secret*
+
+# --- 运行产生的数据 ---
+logs/
+export/
+导出/
+*.log
+*.db
+*.sqlite
+
+# --- 二进制 / 发布包 / 截图 ---
+*.zip
+*.7z
+*.rar
+*.exe
+*.msi
+*.dll
+*.png
+*.jpg
+*.jpeg
+*.gif
+*.bmp
+*.ico
+*.pdf
+
+# 运行必需资源例外（父目录未排除，例外生效）：
+# logo.png=侧栏品牌图、WinTask.ico=窗口/托盘/EXE图标、avatar.gif=spec datas 引用
+!logo.png
+!WinTask.ico
+!avatar.gif
+
+# --- 构建 / 缓存 / 产物 ---
+# PyInstaller onedir 产物（71MB），不入库
+WinTask/
+*-Release*/
+dist/
+build/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+*.py[cod]
+node_modules/
+.vscode/
+.idea/
+校验.txt
+*.bak_*
+
+# --- 诊断临时产物（截图/日志/中间输出）---
+_diag_*.png
+_pytest_*.log
+_r*_out.txt
+build_*.log
+_verify_*.py
+
+# --- 系统垃圾 ---
+Thumbs.db
+desktop.ini
+.DS_Store

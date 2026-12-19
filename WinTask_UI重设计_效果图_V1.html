@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WinTask · UI 重设计效果图 V1</title>
+<style>
+  :root{
+    /* —— 浅色（取自 theme.py: UI）—— */
+    --bg:#F5F6F8; --surface:#FFFFFF; --subtle:#F8FAFC; --sunken:#EBEEF2;
+    --border:#E6E8EC; --border-strong:#D5D9E0;
+    --text:#0F172A; --text-sub:#5B6577; --text3:#98A1B0;
+    --primary:#2563EB; --primary-dark:#1D4ED8; --primary-fg:#FFFFFF; --primary-soft:#EFF6FF; --primary-line:#B5D4F4;
+    --ok:#16A34A; --ok-bg:#ECFDF3; --ok-text:#15803D;
+    --muted:#8A94A6; --muted-bg:#EBEEF2;
+    --danger:#DC2626; --danger-bg:#FEF2F2;
+    --warn:#D97706; --warn-bg:#FFFBEB;
+    /* —— 暗色侧栏（取自 SIDEBAR_DARK）—— */
+    --sd-bg:#0A1020; --sd-sel:#182236; --sd-hover:#141C2E;
+    --sd-fg:#93A1B5; --sd-fg-sel:#F8FAFC; --sd-dim:#54637B;
+    --sd-clock:#0B0F19; --sd-ok:#34D399;
+    --radius-w:6px; --radius-c:8px; --radius-d:10px; --radius-p:20px;
+    --font:"Microsoft YaHei UI","PingFang SC","Segoe UI",system-ui,sans-serif;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:#EAEDF2;color:var(--text);font-family:var(--font);font-size:14px;line-height:1.5;}
+  .wrap{max-width:1080px;margin:0 auto;padding:32px 24px 80px;}
+  header.doc{background:linear-gradient(135deg,#0A1020,#182236);color:#fff;border-radius:14px;padding:28px 30px;margin-bottom:24px;}
+  header.doc h1{margin:0 0 6px;font-size:24px;font-weight:700;letter-spacing:.5px;}
+  header.doc p{margin:0;color:#9FB0C7;font-size:13px;}
+  header.doc .meta{margin-top:14px;display:flex;gap:10px;flex-wrap:wrap;}
+  header.doc .meta span{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:20px;padding:4px 12px;font-size:12px;color:#CBD6E6;}
+  section{background:#fff;border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:22px;}
+  section h2{margin:0 0 4px;font-size:18px;display:flex;align-items:center;gap:10px;}
+  section h2 .tag{font-size:11px;font-weight:600;color:var(--primary);background:var(--primary-soft);border-radius:6px;padding:2px 8px;}
+  section .lead{color:var(--text-sub);font-size:13px;margin:0 0 18px;}
+  /* —— 诊断卡片 —— */
+  .cards{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;}
+  .card{border:1px solid var(--border);border-radius:10px;padding:16px 18px;background:var(--subtle);}
+  .card .k{font-size:12px;font-weight:700;color:var(--text-sub);text-transform:uppercase;letter-spacing:.4px;}
+  .card .v{font-size:26px;font-weight:800;margin:6px 0 2px;}
+  .card .v.good{color:var(--ok-text);}
+  .card .v.bad{color:var(--danger);}
+  .card .d{font-size:12px;color:var(--text-sub);}
+  .callout{border-left:4px solid var(--primary);background:var(--primary-soft);padding:12px 16px;border-radius:0 8px 8px 0;font-size:13px;color:#1E3A6B;margin:14px 0;}
+  .callout.warn{border-color:var(--warn);background:var(--warn-bg);color:#7C4A06;}
+  .callout.ok{border-color:var(--ok);background:var(--ok-bg);color:var(--ok-text);}
+  /* —— 表格 —— */
+  table{border-collapse:collapse;width:100%;font-size:12.5px;margin-top:6px;}
+  th,td{border:1px solid var(--border);padding:9px 11px;text-align:left;vertical-align:top;}
+  th{background:var(--subtle);color:var(--text-sub);font-weight:700;white-space:nowrap;}
+  tr:nth-child(even) td{background:#FBFCFE;}
+  .prio{display:inline-block;font-size:11px;font-weight:800;border-radius:6px;padding:2px 8px;white-space:nowrap;}
+  .p0{background:var(--danger-bg);color:var(--danger);}
+  .p1{background:var(--warn-bg);color:var(--warn);}
+  .p2{background:var(--primary-soft);color:var(--primary);}
+  code{background:#0B1220;color:#C7D2E8;padding:1px 6px;border-radius:5px;font-size:12px;font-family:"Cascadia Code",Consolas,monospace;}
+  .tok-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;}
+  .tok-col h4{margin:0 0 8px;font-size:13px;border-bottom:2px solid var(--border);padding-bottom:6px;}
+  .sw{display:flex;align-items:center;gap:8px;font-size:11.5px;margin:5px 0;}
+  .sw i{width:22px;height:14px;border-radius:4px;border:1px solid rgba(0,0,0,.12);flex:0 0 auto;}
+  .sw b{color:var(--text-sub);font-weight:600;}
+  .mono{font-family:"Cascadia Code",Consolas,monospace;font-size:11.5px;color:#334155;}
+  /* —— 组件库 —— */
+  .lib{display:grid;grid-template-columns:repeat(2,1fr);gap:18px;align-items:start;}
+  .lib .item{border:1px solid var(--border);border-radius:10px;padding:14px;}
+  .lib .item .t{font-size:12px;font-weight:700;color:var(--text-sub);margin-bottom:10px;}
+  .kpi{background:#fff;border:1px solid var(--border);border-radius:8px;padding:14px 16px;box-shadow:0 1px 2px rgba(15,23,42,.04);}
+  .kpi .lbl{font-size:10px;color:var(--text3);}
+  .kpi .num{font-size:24px;font-weight:800;margin-top:4px;}
+  .kpi .sub{font-size:10px;color:var(--text-sub);margin-top:2px;}
+  .pill{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:700;border-radius:20px;padding:4px 12px;}
+  .pill.ok{background:var(--ok-bg);color:var(--ok-text);}
+  .pill.muted{background:var(--muted-bg);color:var(--muted);}
+  .pill.prim{background:var(--primary-soft);color:var(--primary);}
+  .seg{display:inline-flex;background:var(--sunken);border-radius:6px;padding:3px;}
+  .seg b{background:#fff;color:var(--primary);font-weight:700;font-size:11px;border-radius:4px;padding:5px 12px;box-shadow:0 1px 2px rgba(0,0,0,.08);}
+  .seg span{font-size:11px;color:var(--text-sub);padding:5px 12px;}
+  .frow{display:flex;align-items:center;gap:10px;margin:8px 0;}
+  .frow .lab{width:88px;flex:0 0 auto;font-size:11px;color:var(--text-sub);text-align:right;}
+  .frow .ctl{flex:1;background:#fff;border:1px solid var(--border);border-radius:6px;padding:7px 10px;font-size:11px;color:var(--text);}
+  .btn{display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;border-radius:6px;padding:8px 16px;cursor:default;}
+  .btn.prim{background:var(--primary);color:#fff;}
+  .btn.ghost{background:#fff;color:var(--text-sub);border:1px solid var(--border-strong);}
+  .btn.danger{background:#fff;color:var(--danger);border:1px solid var(--danger);}
+  .row-task{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--border);border-radius:8px;padding:10px 12px;margin:6px 0;font-size:11px;}
+  .row-task .nm{font-weight:700;font-size:12px;flex:1;}
+  .dot{width:8px;height:8px;border-radius:50%;flex:0 0 auto;}
+  .dot.ok{background:var(--ok);}
+  .dot.mut{background:var(--muted);}
+  /* —— SVG 容器 —— */
+  .fig{margin:14px 0;border:1px solid var(--border);border-radius:12px;overflow:hidden;background:#fff;}
+  .fig .cap{font-size:12px;color:var(--text-sub);padding:10px 14px;background:var(--subtle);border-bottom:1px solid var(--border);}
+  .fig svg{display:block;width:100%;height:auto;}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+  footer{color:var(--text3);font-size:12px;text-align:center;margin-top:30px;}
+  .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:11px;color:var(--text-sub);margin:8px 0 0;}
+  .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="doc">
+  <h1>WinTask · 界面重设计效果图 V1</h1>
+  <p>基于源码实测（非截图肉眼）的诊断 + 可落地效果图。本次仅交付设计稿，不改动业务代码。</p>
+  <div class="meta">
+    <span>诊断方法：tkinter 几何实测 + Pillow 像素探针 + 真机抓屏</span>
+    <span>实测窗口：主窗口 / 编辑弹窗 4 页签</span>
+    <span>设计令牌：theme.py 现有 UI / UI_DARK / SIDEBAR_DARK</span>
+    <span>日期：2026-09-29</span>
+  </div>
+</header>
+
+<!-- ===================== 诊断摘要 ===================== -->
+<section>
+  <h2>一、诊断摘要 <span class="tag">结论先行</span></h2>
+  <p class="lead">界面"糙"的头号成因不是配色、也不是遮罩失效，而是<b>弹窗结构 bug</b>与<b>底部按钮等权无主次</b>。配色/字号/圆角已在 V1.0.27 修订 18/19 收敛到位，本稿不再重复调整。</p>
+  <div class="cards">
+    <div class="card">
+      <div class="k">遮罩（scrim）实测</div>
+      <div class="v good">1.821×</div>
+      <div class="d">真机抓屏压暗比 255→140，符合 0.45 alpha 理论值 1/0.55。<b>遮罩正常</b>，用户截图只是没截到遮罩层。</div>
+    </div>
+    <div class="card">
+      <div class="k">Bug A · 弹窗底部留白</div>
+      <div class="v bad">≈250px</div>
+      <div class="d"><code>minsize(660,520)</code> 卡死最小高度，"执行计划"页被强制撑高，底部大片留白。</div>
+    </div>
+    <div class="card">
+      <div class="k">Bug B · 无效滚动条</div>
+      <div class="v bad">4/4 页</div>
+      <div class="d"><code>page_holder</code> 仅 <code>columnconfigure</code> 缺 <code>rowconfigure(0,weight=1)</code>，短内容页常驻显示滚动条。</div>
+    </div>
+    <div class="card">
+      <div class="k">P0 · 底部按钮主次</div>
+      <div class="v">等权</div>
+      <div class="d">主窗口底部"保存/暂停/导入/导出"四个按钮视觉等权，无行动主次，是头号观感问题。</div>
+    </div>
+  </div>
+  <div class="callout ok"><b>澄清：</b>你提供的 4 张截图里弹窗"没有变暗"，不是 bug。真机复测 <code>probe_scrim_live.py</code> 抓屏，遮罩 alpha 0.45 生效，压暗比 1.821×（与理论 1.82 吻合）。截图工具只抓了窗口自身图层，未含独立 Toplevel 遮罩层。</div>
+</section>
+
+<!-- ===================== 遮罩澄清 ===================== -->
+<section>
+  <h2>二、遮罩实测澄清 <span class="tag">已排除</span></h2>
+  <p class="lead">用 GDI 抓全屏 + 取弹窗中心像素，对比遮罩前后亮度，得到压暗系数。</p>
+  <table>
+    <tr><th>指标</th><th>数值</th><th>说明</th></tr>
+    <tr><td>遮罩前亮度（窗口区平均）</td><td class="mono">≈ 255</td><td>浅色界面表层白底取样</td></tr>
+    <tr><td>遮罩后亮度（叠加 scrim）</td><td class="mono">≈ 140</td><td>alpha 0.45 黑色叠加</td></tr>
+    <tr><td>实测压暗比</td><td class="mono">1.821×</td><td>255 / 140</td></tr>
+    <tr><td>理论压暗比</td><td class="mono">1.82×</td><td>1 / (1 − 0.45)</td></tr>
+    <tr><td>判定</td><td><span class="prio p2">正常</span></td><td>误差 &lt; 0.1%，遮罩链路无问题</td></tr>
+  </table>
+  <div class="callout">结论：<b>本轮不处理遮罩</b>。若你希望遮罩更"实"，可把 <code>SCRIM_ALPHA</code> 从 0.45 提到 0.55~0.6（属 P2 审美微调，不在本次范围）。</div>
+</section>
+
+<!-- ===================== 结构 bug 量化 ===================== -->
+<section>
+  <h2>三、两个结构 Bug 量化 + 对照实验 <span class="tag">可修复</span></h2>
+  <p class="lead">均用 <code>probe_dialog_geom.py</code> 实测，并做了"加一行修复代码"的对照实验验证。</p>
+
+  <h4 style="margin:8px 0 4px;font-size:13px;">Bug A — 弹窗最小高度卡死（<code>minsize(660,520)</code>）</h4>
+  <table>
+    <tr><th>页签</th><th>真实内容高度</th><th>当前被撑到</th><th>底部留白</th><th>对照（降 minsize 后）</th></tr>
+    <tr><td>基本信息</td><td class="mono">340px</td><td class="mono">520px</td><td class="mono">180px</td><td class="mono">窗口收缩，无留白</td></tr>
+    <tr><td>执行计划</td><td class="mono">108px</td><td class="mono">520px</td><td class="mono" style="color:var(--danger);font-weight:700;">250px</td><td class="mono">窗口收缩，无留白</td></tr>
+    <tr><td>提醒</td><td class="mono">277px</td><td class="mono">520px</td><td class="mono">243px</td><td class="mono">窗口收缩，无留白</td></tr>
+    <tr><td>高级</td><td class="mono">229px</td><td class="mono">520px</td><td class="mono">291px</td><td class="mono">窗口收缩，无留白</td></tr>
+  </table>
+
+  <h4 style="margin:18px 0 4px;font-size:13px;">Bug B — 页内滚动区权重缺失（<code>page_holder</code>）</h4>
+  <table>
+    <tr><th>状态</th><th>画布可见高度</th><th>内容高度</th><th>滚动条</th><th>留白</th></tr>
+    <tr><td>现状（缺 rowconfigure）</td><td class="mono">265px</td><td class="mono">340px</td><td><span class="prio p0">常驻显示</span></td><td class="mono">52px（内容被截）</td></tr>
+    <tr><td>对照（加 rowconfigure(0,weight=1)）</td><td class="mono">358px</td><td class="mono">340px</td><td><span class="prio p2">消失</span></td><td class="mono">18px（自然余量）</td></tr>
+  </table>
+  <div class="callout warn"><b>修复方向（一行级）：</b><br>
+  ① 把 <code>self.minsize(660,520)</code> 改为按内容动态下限，例如 <code>self.minsize(660,300)</code> 或在 <code>_fit_window</code> 里用 <code>min(内容高+chrome, 560)</code> 封顶；<br>
+  ② 在 <code>page_holder</code> 初始化处补 <code>self.page_holder.rowconfigure(0, weight=1)</code>。两处均为局部改动，不动业务。</div>
+</section>
+
+<!-- ===================== 设计令牌 ===================== -->
+<section>
+  <h2>四、设计令牌（现状，沿用不改） <span class="tag">theme.py</span></h2>
+  <p class="lead">以下为当前 <code>theme.py</code> 已收敛的令牌，效果图严格按此取值，保证"效果图 = 真实界面"。</p>
+  <div class="tok-grid">
+    <div class="tok-col">
+      <h4>浅色 · UI（窗口/卡片）</h4>
+      <div class="sw"><i style="background:#F5F6F8"></i><b>bg</b> #F5F6F8</div>
+      <div class="sw"><i style="background:#FFFFFF"></i><b>surface</b> #FFFFFF</div>
+      <div class="sw"><i style="background:#EBEEF2"></i><b>sunken</b> #EBEEF2</div>
+      <div class="sw"><i style="background:#E6E8EC"></i><b>border</b> #E6E8EC</div>
+      <div class="sw"><i style="background:#0F172A"></i><b>text</b> #0F172A</div>
+      <div class="sw"><i style="background:#5B6577"></i><b>text_sub</b> #5B6577</div>
+      <div class="sw"><i style="background:#2563EB"></i><b>primary</b> #2563EB</div>
+      <div class="sw"><i style="background:#16A34A"></i><b>ok</b> #16A34A</div>
+    </div>
+    <div class="tok-col">
+      <h4>暗色 · UI_DARK（弹窗暗态/表）</h4>
+      <div class="sw"><i style="background:#0B1220"></i><b>bg</b> #0B1220</div>
+      <div class="sw"><i style="background:#131C2E"></i><b>surface</b> #131C2E</div>
+      <div class="sw"><i style="background:#22304A"></i><b>border</b> #22304A</div>
+      <div class="sw"><i style="background:#E8EDF5"></i><b>text</b> #E8EDF5</div>
+      <div class="sw"><i style="background:#3B82F6"></i><b>primary</b> #3B82F6</div>
+      <div class="sw"><i style="background:#34D399"></i><b>ok</b> #34D399</div>
+      <div class="sw"><i style="background:#F87171"></i><b>danger</b> #F87171</div>
+    </div>
+    <div class="tok-col">
+      <h4>侧栏 · SIDEBAR_DARK</h4>
+      <div class="sw"><i style="background:#0A1020"></i><b>bg</b> #0A1020</div>
+      <div class="sw"><i style="background:#182236"></i><b>bg_sel</b> #182236</div>
+      <div class="sw"><i style="background:#93A1B5"></i><b>fg</b> #93A1B5</div>
+      <div class="sw"><i style="background:#F8FAFC"></i><b>fg_sel</b> #F8FAFC</div>
+      <div class="sw"><i style="background:#0B0F19"></i><b>clock_bg</b> #0B0F19</div>
+      <div class="sw"><i style="background:#34D399"></i><b>ok</b> #34D399</div>
+    </div>
+  </div>
+  <div class="legend">
+    <span><i style="background:#0F172A"></i>字号 FS：BRAND15 / TITLE17 / SECTION13 / BODY11 / HINT10 / METRIC24</span>
+    <span><i style="background:#2563EB"></i>圆角 RC：WIDGET6 / CARD8 / DIALOG10 / PILL20</span>
+  </div>
+</section>
+
+<!-- ===================== 效果图：主窗口 ===================== -->
+<section>
+  <h2>五、效果图 ① · 主窗口重设计 <span class="tag">SVG</span></h2>
+  <p class="lead">按 <code>probe_main_geom.py</code> 实测比例重构：侧栏 220px、4 张等高等宽 KPI 卡（间距 28）、月历 + 任务表双栏、<b>底部操作区改为"主次分明"</b>（导入/导出主色实心，保存/暂停描边）。</p>
+  <div class="fig">
+    <div class="cap">主窗口 · 浅色 · 底部按钮主次化（P0 修复示意）</div>
+    <svg viewBox="0 0 720 470" xmlns="http://www.w3.org/2000/svg" font-family="Microsoft YaHei UI, sans-serif">
+      <!-- 侧栏 -->
+      <rect x="0" y="0" width="148" height="470" fill="#0A1020"/>
+      <circle cx="26" cy="30" r="11" fill="#2563EB"/>
+      <text x="44" y="34" fill="#F8FAFC" font-size="13" font-weight="700">WinTask</text>
+      <rect x="10" y="64" width="128" height="30" rx="6" fill="#182236"/>
+      <text x="26" y="83" fill="#F8FAFC" font-size="12" font-weight="700">概览</text>
+      <text x="26" y="120" fill="#93A1B5" font-size="12">任务</text>
+      <text x="26" y="148" fill="#93A1B5" font-size="12">日历</text>
+      <text x="26" y="176" fill="#93A1B5" font-size="12">运行日志</text>
+      <text x="26" y="204" fill="#93A1B5" font-size="12">设置</text>
+      <rect x="14" y="392" width="120" height="60" rx="8" fill="#0B0F19"/>
+      <text x="74" y="420" fill="#FFFFFF" font-size="16" font-weight="700" text-anchor="middle">15:40:06</text>
+      <text x="74" y="438" fill="#64748B" font-size="9" text-anchor="middle">下次执行 16:00</text>
+      <!-- 内容背景 -->
+      <rect x="148" y="0" width="572" height="470" fill="#F5F6F8"/>
+      <!-- 页头 -->
+      <text x="166" y="30" fill="#0F172A" font-size="17" font-weight="700">任务调度台</text>
+      <text x="166" y="48" fill="#5B6577" font-size="11">运行中 12 · 已暂停 3 · 今日错过 1</text>
+      <rect x="470" y="14" width="240" height="40" rx="8" fill="#EFF6FF"/>
+      <text x="486" y="34" fill="#1D4ED8" font-size="9">Overview</text>
+      <text x="486" y="49" fill="#2563EB" font-size="13" font-weight="700">下次执行 16:00:00</text>
+      <!-- KPI 4 卡 -->
+      <g>
+        <rect x="166" y="72" width="127" height="78" rx="8" fill="#FFFFFF" stroke="#E6E8EC"/>
+        <text x="180" y="92" fill="#98A1B0" font-size="10">今日执行</text>
+        <text x="180" y="118" fill="#0F172A" font-size="24" font-weight="800">128</text>
+        <text x="180" y="138" fill="#5B6577" font-size="10">较昨日 +6</text>
+      </g>
+      <g>
+        <rect x="309" y="72" width="127" height="78" rx="8" fill="#FFFFFF" stroke="#E6E8EC"/>
+        <text x="323" y="92" fill="#98A1B0" font-size="10">成功率</text>
+        <text x="323" y="118" fill="#0F172A" font-size="24" font-weight="800">99.2%</text>
+        <text x="323" y="138" fill="#15803D" font-size="10">正常</text>
+      </g>
+      <g>
+        <rect x="452" y="72" width="127" height="78" rx="8" fill="#FFFFFF" stroke="#E6E8EC"/>
+        <text x="466" y="92" fill="#98A1B0" font-size="10">运行中</text>
+        <text x="466" y="118" fill="#0F172A" font-size="24" font-weight="800">12</text>
+        <text x="466" y="138" fill="#5B6577" font-size="10">任务</text>
+      </g>
+      <g>
+        <rect x="595" y="72" width="117" height="78" rx="8" fill="#FFFFFF" stroke="#E6E8EC"/>
+        <text x="609" y="92" fill="#98A1B0" font-size="10">错过</text>
+        <text x="609" y="118" fill="#0F172A" font-size="24" font-weight="800">1</text>
+        <text x="609" y="138" fill="#D97706" font-size="10">待排查</text>
+      </g>
+      <!-- 月历 -->
+      <rect x="166" y="166" width="224" height="246" rx="8" fill="#FFFFFF" stroke="#E6E8EC"/>
+      <text x="182" y="190" fill="#0F172A" font-size="13" font-weight="700">九月 2026</text>
+      <g font-size="9" fill="#98A1B0">
+        <text x="190" y="212">一</text><text x="214" y="212">二</text><text x="238" y="212">三</text><text x="262" y="212">四</text><text x="286" y="212">五</text><text x="310" y="212">六</text><text x="334" y="212">日</text>
+      </g>
+      <g font-size="10" fill="#0F172A" text-anchor="middle">
+        <text x="190" y="232">1</text><text x="214" y="232">2</text><text x="238" y="232">3</text><text x="262" y="232">4</text><text x="286" y="232">5</text><text x="310" y="232" fill="#9CA3AF">6</text><text x="334" y="232" fill="#9CA3AF">7</text>
+        <text x="190" y="254">8</text><text x="214" y="254">9</text><text x="238" y="254">10</text><text x="262" y="254">11</text><text x="286" y="254">12</text><text x="310" y="254" fill="#9CA3AF">13</text><text x="334" y="254" fill="#9CA3AF">14</text>
+        <text x="190" y="276">15</text><text x="214" y="276">16</text><text x="238" y="276">17</text><text x="262" y="276">18</text><text x="286" y="276">19</text><text x="310" y="276" fill="#9CA3AF">20</text><text x="334" y="276" fill="#9CA3AF">21</text>
+        <text x="190" y="298">22</text><text x="214" y="298">23</text><text x="238" y="298">24</text><text x="262" y="298">25</text><text x="286" y="298">26</text><text x="310" y="298" fill="#9CA3AF">27</text><text x="334" y="298" fill="#9CA3AF">28</text>
+        <text x="190" y="320">29</text><text x="214" y="320">30</text>
+      </g>
+      <circle cx="262" cy="290" r="11" fill="#2563EB"/>
+      <text x="262" y="294" fill="#FFFFFF" font-size="10" text-anchor="middle" font-weight="700">18</text>
+      <circle cx="214" cy="246" r="2.5" fill="#93C5FD"/>
+      <circle cx="286" cy="290" r="2.5" fill="#93C5FD"/>
+      <!-- 任务表 -->
+      <rect x="402" y="166" width="310" height="246" rx="8" fill="#FFFFFF" stroke="#E6E8EC"/>
+      <text x="418" y="190" fill="#0F172A" font-size="13" font-weight="700">任务</text>
+      <g font-size="10" fill="#98A1B0">
+        <text x="418" y="208">名称</text><text x="560" y="208">动作</text><text x="640" y="208">状态</text>
+      </g>
+      <line x1="410" y1="216" x2="704" y2="216" stroke="#E6E8EC"/>
+      <g>
+        <text x="418" y="240" fill="#0F172A" font-size="12" font-weight="700">每日数据备份</text>
+        <text x="560" y="240" fill="#1D4ED8" font-size="10">启动</text>
+        <circle cx="648" cy="236" r="4" fill="#16A34A"/><text x="658" y="240" fill="#15803D" font-size="10">启用</text>
+        <line x1="410" y1="252" x2="704" y2="252" stroke="#F0F2F5"/>
+      </g>
+      <g>
+        <text x="418" y="276" fill="#0F172A" font-size="12" font-weight="700">整点清理缓存</text>
+        <text x="560" y="276" fill="#374151" font-size="10">关机</text>
+        <circle cx="648" cy="272" r="4" fill="#16A34A"/><text x="658" y="276" fill="#15803D" font-size="10">启用</text>
+        <line x1="410" y1="288" x2="704" y2="288" stroke="#F0F2F5"/>
+      </g>
+      <g>
+        <text x="418" y="312" fill="#0F172A" font-size="12" font-weight="700">周报邮件推送</text>
+        <text x="560" y="312" fill="#B45309" font-size="10">提醒</text>
+        <circle cx="648" cy="308" r="4" fill="#8A94A6"/><text x="658" y="312" fill="#8A94A6" font-size="10">暂停</text>
+        <line x1="410" y1="324" x2="704" y2="324" stroke="#F0F2F5"/>
+      </g>
+      <g>
+        <text x="418" y="348" fill="#0F172A" font-size="12" font-weight="700">服务健康检查</text>
+        <text x="560" y="348" fill="#1D4ED8" font-size="10">重启</text>
+        <circle cx="648" cy="344" r="4" fill="#16A34A"/><text x="658" y="348" fill="#15803D" font-size="10">启用</text>
+      </g>
+      <!-- 底部操作栏：主次分明 -->
+      <rect x="166" y="424" width="546" height="38" rx="8" fill="#FFFFFF" stroke="#E6E8EC"/>
+      <rect x="520" y="432" width="84" height="24" rx="6" fill="#2563EB"/>
+      <text x="562" y="448" fill="#FFFFFF" font-size="11" font-weight="700" text-anchor="middle">导出</text>
+      <rect x="610" y="432" width="84" height="24" rx="6" fill="#2563EB"/>
+      <text x="652" y="448" fill="#FFFFFF" font-size="11" font-weight="700" text-anchor="middle">导入</text>
+      <rect x="360" y="432" width="84" height="24" rx="6" fill="#FFFFFF" stroke="#D5D9E0"/>
+      <text x="402" y="448" fill="#5B6577" font-size="11" font-weight="700" text-anchor="middle">暂停</text>
+      <rect x="450" y="432" width="84" height="24" rx="6" fill="#FFFFFF" stroke="#D5D9E0"/>
+      <text x="492" y="448" fill="#5B6577" font-size="11" font-weight="700" text-anchor="middle">保存配置</text>
+    </svg>
+  </div>
+</section>
+
+<!-- ===================== 效果图：弹窗修复后 ===================== -->
+<section>
+  <h2>六、效果图 ② · 编辑弹窗（修复后） <span class="tag">SVG</span></h2>
+  <p class="lead">修复 Bug A（降 minsize）+ Bug B（补 rowconfigure）+ 底栏左边距统一为 24：<b>无滚动条、末行完整、短页自然收缩</b>。以"基本信息"页为例。</p>
+  <div class="fig">
+    <div class="cap">编辑定时任务 · 基本信息页 · 修复后（无滚动条 / 无留白 / 底栏统一 24px）</div>
+    <svg viewBox="0 0 600 470" xmlns="http://www.w3.org/2000/svg" font-family="Microsoft YaHei UI, sans-serif">
+      <rect x="20" y="20" width="560" height="430" rx="10" fill="#FFFFFF" stroke="#E6E8EC"/>
+      <!-- 标题栏 -->
+      <text x="44" y="50" fill="#0F172A" font-size="17" font-weight="700">编辑定时任务</text>
+      <text x="556" y="50" fill="#98A1B0" font-size="10" text-anchor="end">ID: TS-0427</text>
+      <rect x="500" y="36" width="40" height="20" rx="10" fill="#16A34A"/>
+      <circle cx="534" cy="46" r="7" fill="#FFFFFF"/>
+      <!-- 固定头部：铅笔 + 状态 -->
+      <line x1="44" y1="64" x2="556" y2="64" stroke="#E6E8EC"/>
+      <text x="44" y="86" fill="#5B6577" font-size="11">✎ 任务概要</text>
+      <text x="150" y="86" fill="#0F172A" font-size="11" font-weight="700">每日数据备份</text>
+      <rect x="470" y="74" width="56" height="20" rx="20" fill="#ECFDF3"/>
+      <text x="498" y="88" fill="#15803D" font-size="10" font-weight="700" text-anchor="middle">已启用</text>
+      <!-- 页签 -->
+      <line x1="44" y1="100" x2="556" y2="100" stroke="#E6E8EC"/>
+      <text x="60" y="120" fill="#2563EB" font-size="12" font-weight="700">基本信息</text>
+      <line x1="44" y1="124" x2="120" y2="124" stroke="#2563EB" stroke-width="2"/>
+      <text x="180" y="120" fill="#5B6577" font-size="12">执行计划</text>
+      <text x="280" y="120" fill="#5B6577" font-size="12">提醒</text>
+      <text x="350" y="120" fill="#5B6577" font-size="12">高级</text>
+      <!-- 表单（96px 标签列，padx=24） -->
+      <g font-size="11" fill="#5B6577">
+        <text x="44" y="156" text-anchor="end">任务名称</text>
+        <text x="44" y="196" text-anchor="end">分组</text>
+        <text x="44" y="236" text-anchor="end">动作类型</text>
+        <text x="44" y="276" text-anchor="end">程序路径</text>
+        <text x="44" y="340" text-anchor="end">提醒内容</text>
+      </g>
+      <rect x="152" y="144" width="388" height="26" rx="6" fill="#FFFFFF" stroke="#E6E8EC"/>
+      <text x="162" y="162" fill="#0F172A" font-size="11">每日数据备份</text>
+      <rect x="152" y="184" width="200" height="26" rx="6" fill="#FFFFFF" stroke="#E6E8EC"/>
+      <text x="162" y="202" fill="#0F172A" font-size="11">数据运维</text>
+      <rect x="152" y="224" width="200" height="26" rx="6" fill="#FFFFFF" stroke="#E6E8EC"/>
+      <rect x="356" y="224" width="40" height="26" rx="6" fill="#EFF6FF"/>
+      <text x="376" y="242" fill="#1D4ED8" font-size="11" text-anchor="middle">启动</text>
+      <rect x="152" y="264" width="340" height="26" rx="6" fill="#FFFFFF" stroke="#E6E8EC"/>
+      <text x="162" y="282" fill="#0F172A" font-size="11">C:\Scripts\backup.ps1</text>
+      <rect x="496" y="264" width="44" height="26" rx="6" fill="#F0F2F5"/>
+      <text x="518" y="282" fill="#5B6577" font-size="10" text-anchor="middle">浏览</text>
+      <rect x="152" y="320" width="388" height="56" rx="6" fill="#FFFFFF" stroke="#E6E8EC"/>
+      <text x="162" y="338" fill="#0F172A" font-size="11">备份完成后推送企业微信通知。</text>
+      <!-- 固定底栏：左删除 / 右 取消+保存；左边距统一 24（x=44） -->
+      <line x1="44" y1="406" x2="556" y2="406" stroke="#E6E8EC"/>
+      <text x="44" y="430" fill="#DC2626" font-size="12" font-weight="700">删除任务</text>
+      <rect x="404" y="412" width="72" height="28" rx="6" fill="#FFFFFF" stroke="#D5D9E0"/>
+      <text x="440" y="430" fill="#5B6577" font-size="11" font-weight="700" text-anchor="middle">取消</text>
+      <rect x="484" y="412" width="72" height="28" rx="6" fill="#2563EB"/>
+      <text x="520" y="430" fill="#FFFFFF" font-size="11" font-weight="700" text-anchor="middle">保存</text>
+    </svg>
+  </div>
+</section>
+
+<!-- ===================== 弹窗 Bug 前后对比 ===================== -->
+<section>
+  <h2>七、弹窗 Bug 前后对比 <span class="tag">Before / After</span></h2>
+  <p class="lead">左：现状（Bug A 250px 留白 + Bug B 无效滚动条）。右：修复后（短页自然收缩、滚动条消失）。</p>
+  <div class="two">
+    <div class="fig">
+      <div class="cap">现状 · 执行计划页（被 minsize 撑高）</div>
+      <svg viewBox="0 0 300 430" xmlns="http://www.w3.org/2000/svg" font-family="Microsoft YaHei UI, sans-serif">
+        <rect x="10" y="10" width="280" height="410" rx="10" fill="#FFFFFF" stroke="#E6E8EC"/>
+        <text x="28" y="36" fill="#0F172A" font-size="15" font-weight="700">编辑定时任务</text>
+        <line x1="28" y1="48" x2="272" y2="48" stroke="#E6E8EC"/>
+        <text x="40" y="70" fill="#5B6577" font-size="11">执行计划</text>
+        <line x1="28" y1="78" x2="90" y2="78" stroke="#2563EB" stroke-width="2"/>
+        <!-- 短内容 -->
+        <text x="28" y="108" fill="#5B6577" font-size="10" text-anchor="end">频率</text>
+        <rect x="120" y="96" width="150" height="22" rx="5" fill="#FFFFFF" stroke="#E6E8EC"/>
+        <text x="28" y="146" fill="#5B6577" font-size="10" text-anchor="end">时间</text>
+        <rect x="120" y="134" width="150" height="22" rx="5" fill="#FFFFFF" stroke="#E6E8EC"/>
+        <!-- 无效滚动条 -->
+        <rect x="262" y="86" width="8" height="320" rx="4" fill="#EBEEF2"/>
+        <rect x="263" y="90" width="6" height="60" rx="3" fill="#C7CDD6"/>
+        <!-- 大片留白 + 标注 -->
+        <rect x="28" y="170" width="230" height="210" fill="#FEF2F2" stroke="#FCA5A5" stroke-dasharray="4 3"/>
+        <text x="143" y="270" fill="#DC2626" font-size="12" font-weight="700" text-anchor="middle">≈250px 空白</text>
+        <text x="143" y="290" fill="#DC2626" font-size="10" text-anchor="middle">minsize(660,520) 卡死</text>
+        <text x="143" y="308" fill="#DC2626" font-size="10" text-anchor="middle">+ 无效滚动条常驻</text>
+        <!-- 底栏 -->
+        <line x1="28" y1="392" x2="272" y2="392" stroke="#E6E8EC"/>
+        <rect x="190" y="398" width="72" height="26" rx="6" fill="#2563EB"/>
+        <text x="226" y="415" fill="#FFFFFF" font-size="10" font-weight="700" text-anchor="middle">保存</text>
+      </svg>
+    </div>
+    <div class="fig">
+      <div class="cap">修复后 · 执行计划页（自然收缩）</div>
+      <svg viewBox="0 0 300 300" xmlns="http://www.w3.org/2000/svg" font-family="Microsoft YaHei UI, sans-serif">
+        <rect x="10" y="10" width="280" height="280" rx="10" fill="#FFFFFF" stroke="#E6E8EC"/>
+        <text x="28" y="36" fill="#0F172A" font-size="15" font-weight="700">编辑定时任务</text>
+        <line x1="28" y1="48" x2="272" y2="48" stroke="#E6E8EC"/>
+        <text x="40" y="70" fill="#5B6577" font-size="11">执行计划</text>
+        <line x1="28" y1="78" x2="90" y2="78" stroke="#2563EB" stroke-width="2"/>
+        <text x="28" y="108" fill="#5B6577" font-size="10" text-anchor="end">频率</text>
+        <rect x="120" y="96" width="150" height="22" rx="5" fill="#FFFFFF" stroke="#E6E8EC"/>
+        <text x="28" y="146" fill="#5B6577" font-size="10" text-anchor="end">时间</text>
+        <rect x="120" y="134" width="150" height="22" rx="5" fill="#FFFFFF" stroke="#E6E8EC"/>
+        <text x="28" y="184" fill="#5B6577" font-size="10" text-anchor="end">重试</text>
+        <rect x="120" y="172" width="150" height="22" rx="5" fill="#FFFFFF" stroke="#E6E8EC"/>
+        <!-- 无滚动条；窗口随内容收缩，底部仅自然余量 -->
+        <line x1="28" y1="262" x2="272" y2="262" stroke="#E6E8EC"/>
+        <text x="28" y="278" fill="#DC2626" font-size="10" font-weight="700">删除</text>
+        <rect x="120" y="266" width="64" height="24" rx="6" fill="#FFFFFF" stroke="#D5D9E0"/>
+        <text x="152" y="282" fill="#5B6577" font-size="10" font-weight="700" text-anchor="middle">取消</text>
+        <rect x="196" y="266" width="64" height="24" rx="6" fill="#2563EB"/>
+        <text x="228" y="282" fill="#FFFFFF" font-size="10" font-weight="700" text-anchor="middle">保存</text>
+      </svg>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== 组件库 ===================== -->
+<section>
+  <h2>八、组件库（落地规范） <span class="tag">CSS 预览</span></h2>
+  <p class="lead">所有组件按 theme.py 令牌实现，下面是最终渲染规范，供编码对照。</p>
+  <div class="lib">
+    <div class="item"><div class="t">KPI 卡（等宽等高 103px）</div>
+      <div class="kpi"><div class="lbl">今日执行</div><div class="num">128</div><div class="sub">较昨日 +6</div></div>
+    </div>
+    <div class="item"><div class="t">状态徽章（胶囊 RC_PILL=20）</div>
+      <span class="pill ok">● 已启用</span>
+      <span class="pill muted">● 已暂停</span>
+      <span class="pill prim">● 运行中</span>
+    </div>
+    <div class="item"><div class="t">分段控件（底 RC_WIDGET=6）</div>
+      <div class="seg"><b>平铺视图</b><span>按分组</span></div>
+      <div class="seg" style="margin-top:8px;"><b>全部</b><span>已启用</span><span>已禁用</span></div>
+    </div>
+    <div class="item"><div class="t">表单行（标签列 96px）</div>
+      <div class="frow"><span class="lab">任务名称</span><span class="ctl">每日数据备份</span></div>
+      <div class="frow"><span class="lab">动作类型</span><span class="ctl">启动 ▾</span></div>
+    </div>
+    <div class="item"><div class="t">按钮层级（P0 修复）</div>
+      <span class="btn prim">导出</span>
+      <span class="btn prim" style="margin-left:6px;">导入</span>
+      <span class="btn ghost" style="margin-left:6px;">保存配置</span>
+      <span class="btn ghost" style="margin-left:6px;">暂停</span>
+    </div>
+    <div class="item"><div class="t">任务行（行高 73px）</div>
+      <div class="row-task"><span class="dot ok"></span><span class="nm">每日数据备份</span><span class="pill prim">启动</span><span class="pill ok">启用</span></div>
+      <div class="row-task"><span class="dot mut"></span><span class="nm">周报邮件推送</span><span class="pill muted">提醒</span><span class="pill muted">暂停</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== 逐项对照表 ===================== -->
+<section>
+  <h2>九、逐项对照表 <span class="tag">问题 → 修复</span></h2>
+  <table>
+    <tr><th>#</th><th>问题</th><th>位置 / 量化</th><th>修复方向</th><th>优先级</th></tr>
+    <tr><td>1</td><td>弹窗短页底部大片留白</td><td><code>task_scheduler.py:1011</code> <code>minsize(660,520)</code>；执行计划页留白 250px</td><td>动态下限或封顶 ≤560；按内容高自适应</td><td><span class="prio p0">P0</span></td></tr>
+    <tr><td>2</td><td>页内常驻无效滚动条</td><td><code>page_holder</code> 缺 <code>rowconfigure(0,weight=1)</code>；画布停 265px</td><td>补一行 <code>rowconfigure</code>；对照实验滚动条消失</td><td><span class="prio p0">P0</span></td></tr>
+    <tr><td>3</td><td>底部按钮等权无主次</td><td>主窗口底栏 4 按钮视觉等权（P0 级观感根因 #10）</td><td>导入/导出主色实心，保存/暂停描边</td><td><span class="prio p0">P0</span></td></tr>
+    <tr><td>4</td><td>弹窗底栏左边距未统一</td><td><code>probe_dialog_align.py</code>：底栏 inner 左 0，头部/表单为 24</td><td>底栏 inner 加 <code>padx=24</code> 与头部一致</td><td><span class="prio p1">P1</span></td></tr>
+    <tr><td>5</td><td>遮罩是否过浅（审美）</td><td>实测 1.821× 正常；用户截图未含遮罩层</td><td>不修；若需更实可调 <code>SCRIM_ALPHA</code> 0.45→0.6</td><td><span class="prio p2">P2</span></td></tr>
+    <tr><td>6</td><td>字号/圆角层级</td><td>已在 V1.0.27 修订 18/19 收敛（FS_*/RC_*）</td><td>沿用，不在本次范围</td><td><span class="prio p2">已收敛</span></td></tr>
+  </table>
+</section>
+
+<!-- ===================== 技术栈落地矩阵 ===================== -->
+<section>
+  <h2>十、技术栈落地矩阵 <span class="tag">怎么改</span></h2>
+  <p class="lead">本次均为 tkinter 局部改动，不引入新依赖、不动业务逻辑（执行/调度核心）。</p>
+  <table>
+    <tr><th>修复项</th><th>文件</th><th>改动</th><th>风险</th><th>验证</th></tr>
+    <tr><td>降 minsize</td><td>task_scheduler.py</td><td><code>__init__</code> 内 <code>minsize</code> 改为动态；<code>_fit_window</code> 封顶</td><td>低</td><td><code>probe_dialog_geom.py</code> 重测留白</td></tr>
+    <tr><td>补 rowconfigure</td><td>task_scheduler.py</td><td><code>page_holder</code> 初始化补一行</td><td>低</td><td>切 4 页签确认滚动条消失</td></tr>
+    <tr><td>按钮主次</td><td>widgets.py / task_scheduler.py</td><td>底栏按钮改用 <code>RoundedButton</code> prim/ghost 两态</td><td>低</td><td>真机目检 + 截图比对</td></tr>
+    <tr><td>底栏 padx 统一</td><td>task_scheduler.py</td><td>底栏 inner frame <code>padx=24</code></td><td>极低</td><td><code>probe_dialog_align.py</code></td></tr>
+    <tr><td>遮罩（可选）</td><td>theme.py</td><td><code>SCRIM_ALPHA</code> 0.45→0.6</td><td>极低</td><td><code>audit_layout.py</code> 压暗比复测</td></tr>
+  </table>
+</section>
+
+<!-- ===================== 分期实施 ===================== -->
+<section>
+  <h2>十一、分期实施建议 <span class="tag">P0 / P1 / P2</span></h2>
+  <div class="cards">
+    <div class="card">
+      <div class="k">P0 · 必须（观感头号成因）</div>
+      <div class="v bad" style="font-size:18px;">3 项</div>
+      <div class="d">① 降 minsize 消 250px 留白　② 补 rowconfigure 消无效滚动条　③ 底部按钮主次化。<br>预计工作量：tkinter 局部改动 ≈ 0.5 天，零依赖、零业务风险。</div>
+    </div>
+    <div class="card">
+      <div class="k">P1 · 建议（一致性）</div>
+      <div class="v" style="font-size:18px;color:var(--warn);">1 项</div>
+      <div class="d">④ 弹窗底栏左边距统一为 24px，与头部/表单对齐。一行级改动。</div>
+    </div>
+    <div class="card">
+      <div class="k">P2 · 可选（审美微调）</div>
+      <div class="v" style="font-size:18px;color:var(--primary);">1 项</div>
+      <div class="d">⑤ 遮罩 alpha 0.45→0.6（实测已正常，纯审美）；⑥ 字号/圆角已收敛，不动作。</div>
+    </div>
+  </div>
+  <div class="callout"><b>下一步：</b>你确认分期后，我按 P0 → P1 顺序改 <code>task_scheduler.py</code> / <code>widgets.py</code>（如需 P2 再动 <code>theme.py</code>），并用既有 <code>probe_dialog_geom.py</code> / <code>audit_layout.py</code> 复测验收，最后走发布流程升版。</div>
+</section>
+
+<footer>WinTask UI 重设计效果图 V1 · 基于源码实测诊断，非截图肉眼判断 · 2026-09-29</footer>
+
+</div>
+</body>
+</html>

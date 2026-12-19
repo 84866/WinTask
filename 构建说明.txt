@@ -1,0 +1,111 @@
+WinTask V1.0.37 · 分享包说明（构建修订 43）
+==============================================
+
+本分享包【已含 V1.0.37 可运行程序】——由本包源码在本机 Windows 用 PyInstaller 打包
+（构建于 2026-09-29）。形态为 **onedir 文件夹**（构建修订 16 起）：
+
+  WinTask/
+    ├─ WinTask.exe     瘦 EXE，约 5.5 MB（入口）
+    └─ _internal/           全部二进制与数据，约 65 MB
+  合计约 71 MB。
+
+⚠️ 必须整文件夹一起拷走 / 解压，**单独拿 WinTask.exe 无法启动**。
+
+【运行】
+  进入 WinTask/ 文件夹，双击里面的 WinTask.exe（无需安装 Python）。
+  「帮助 → 关于」应显示版本 V1.0.37。
+  配置在 WinTask/config/scheduler_config.json，日志按天滚动在 WinTask/logs/。
+  注意：本程序为单实例。若已有实例常驻托盘，新实例会被挡掉并静默退出——
+        请先从托盘退出旧实例，再启动新的。
+
+【图标】
+  WinTask.ico（多尺寸 256/128/64/48/32/24/16，圆角外透明）
+  被三处复用：① 打包时作为 EXE 内嵌图标（资源管理器/任务栏显示）；
+  ② 运行期经 iconbitmap(default=) 设为窗口标题栏图标（含各对话框）；
+  ③ 托盘图标（加载失败自动回退为内置蓝圆）。
+
+【校验】
+  见 校验.txt（4 行：相对路径 / 大小 / MD5 / SHA256；路径为 WinTask/WinTask.exe）。
+  命令行核验：certutil -hashfile WinTask\WinTask.exe SHA256
+  解压级验收（修订 32 起必做）：
+      python scripts/verify_extract_launch.py
+    —— 解压 ZIP 到临时目录、实际启动 EXE、探测标题含 WinTask 的窗口并抓启动失败标志；
+       退出码 0 = 通过。（传一个已解压目录参数可原地验收。）
+
+【本次构建环境（可复现）】
+  Python 3.13.12 + PyInstaller 6.21.0 + pywin32 312 + pystray 0.19.5 + Pillow 12.3.0
+  精确版本见 requirements.lock.txt（隔离 venv 内 pip freeze 全量锁定，字节级可复现）。
+  命令： python -m PyInstaller WinTask.spec --noconfirm --clean
+  校验： EXE 合法 PE + _internal/ 存在 + 文件夹总体积 > 15 MiB
+        （注意：scripts/verify_build.py 的「单文件 ≥15MiB」阈值是旧 onefile 形态的，
+          对 onedir 的瘦 EXE 会误报，不要照搬）
+  启动： 实测 15 秒存活通过（LAUNCH_ALIVE_15s=True）
+
+【如需自行重建】
+  1. pip install -r requirements.lock.txt   # 字节级复现（含全部传递依赖）；仅装顶层可用 -r requirements.txt
+  2. 确认本目录存在 WinTask.ico（EXE 图标来源，缺失会导致构建报错/无图标）
+  3. 本目录执行：python -m PyInstaller WinTask.spec --noconfirm --clean
+     （用 python -m PyInstaller 而非 pyinstaller：后者可能不在 PATH）
+  4. 产物在 dist/WinTask/；整体覆盖本目录的 WinTask/ 文件夹，并重算 校验.txt。
+  5. 校验：WinTask/WinTask.exe 是合法 PE + _internal/ 存在 + 文件夹总体积 > 15MiB
+  6. 重打分享包 ZIP：用本目录的 r43_release.py pack——它会把旧包移入 _stash_r43/、重写
+     校验.txt、重打 ZIP，核对「校验.txt / 文件夹内 EXE / ZIP 内 EXE」三处 MD5 一致，并硬断言
+     `_internal/base_library.zip`、`_internal/python313.dll` 在包内、WinTask/ 条目数
+     与磁盘按同规则算出的期望值相等（防「静默丢文件」）。
+     ZIP **必须排除** `config/`、`logs/`（用户真实数据）、`导出/`（交接件）与构建缓存。
+     ⚠️ **禁忌（修订 32 血训）**：绝不可把 `.zip` 放进「按裸扩展名排除」的集合——
+        onedir 的启动引导文件 `_internal/base_library.zip` 就是 `.zip`。一旦被排除，
+        程序启动即报 `Failed to start embedded python interpreter!`，
+        而旧校验（testzip / 条目数 / 三处 MD5）**全都发现不了**。
+        只允许排除**根目录**散落的 ZIP（相对路径不含路径分隔符者）。
+     另：**不要用 shell 的 rm 删文件**（沙箱 safe-delete 会拦截），一律用 Python shutil。
+  7. 出包后**必须做解压级验收**（修订 32 起纳入流程）：
+     python scripts/verify_extract_launch.py                 # 验 ZIP：解压到临时目录并启动
+     python scripts/verify_extract_launch.py <已解压目录>      # 原地验已解压副本
+     退出码 0 = 通过（进程存活 + 出现标题含 WinTask 的窗口 + 无启动失败标志）。
+
+【质量闸门（出包前应全绿）】
+  ruff check task_scheduler.py widgets.py theme.py scheduler_core.py notifier.py executor.py
+  mypy  task_scheduler.py widgets.py theme.py scheduler_core.py notifier.py executor.py
+  pytest -q          （323 例）
+  真机启动 15s 存活
+
+【本轮（构建修订 16 / 17 / 18）要点】
+- 修订 16：打包由 onefile 改 onedir——消除每次冷启动把约 30MB 解压到 %TEMP%\_MEI* 的开销，
+  企业机杀软也不再对新临时文件做全量扫描；同时 SchedulerApp.__init__ 首屏拆分——先 paint
+  骨架，重活（_build_ui / _load_config / _load_history / _start_executor / IPC 监听）移入
+  root.after(0, _populate_app)，_purge_old_logs 再延后到 after(2000)。
+- 修订 17：时间字段改为可直接键入（新增 widgets.TimeField + _TimeSegment，取代「小时 24 项
+  + 分钟 60 项」两个只读下拉）。原下拉的浮层只给位置、不给尺寸 → 24 项浮层实测 38×890px、
+  60 项 38×2222px（屏幕仅 1440px 高），宽度比控件 54px 还窄；又因浮层底色与表单同为白色，
+  界面上只看到「一列孤零零的数字」向下延伸盖住其它控件（用户报「时间显示不完整」）。
+  新控件 96×32：数字直入 / 满两位自动跳段 / ↑↓ ±1（Shift ±5）/ 滚轮 ±1 / Esc 还原 /
+  失焦补零 + 越界夹取（25→23、75→59）+ 红描边 0.8s；「排除时间段」4 个下拉 → 2 个输入框。
+  默认时间由写死的 08:00 改为「严格晚于当前的下一个 5 分钟刻度」（跨日夹 23:59），
+  避免当天较晚时新建「仅一次」任务被判定到点而立即执行一次。
+  兼容：hour_dd / minute_dd 保留为两个「段」的别名，_time_from_ui / _ok / _load_task 无需改动。
+- 测试：**285 例全绿**（修订 17 为 260 例；修订 17 +18 例、修订 18 +13 例、修订 19 +12 例；tests/test_time_field.py、tests/test_ui_polish_rev18.py、tests/test_ui_polish_rev19.py）。
+- 修订 18（界面美化 P0）：用户反馈「界面有点糙」，量化诊断后根因是**字号层级断裂** ——
+  全项目 `UI_FONT, N` 分布 `7×1、8×36、9×43、10×27、11×2、14×1、15×6、16×1、20×2`，
+  79 处压在 8–9px 且 12/13px 完全缺失。改动：① `theme.py` 新增字号令牌
+  `FS_TITLE 17 / FS_SECTION 13 / FS_BODY 11 / FS_HINT 10 / FS_METRIC 24 / FS_BRAND 15`，
+  两个源文件的数字字号**全部**换成令牌（此后源码再无数字字号字面量，也无 <10px 档位）；
+  ② `Dropdown` 显示标签加 `anchor="w"`（原来 `fill+expand` 让文字居中，全宽下拉呈
+  「图标在左、文字飘中间」）；③ 侧栏底部 logo 132→84、「主页面」→「Windows 定时任务」、菜单项 40→42；
+  ④ 搜索框与分段筛选等高（实测均 36px）；⑤ 时间行「仅一次」定宽 118（原满宽 ≈330px）；
+  ⑥ 底栏 44→56px，「导入 / 导出」改实心蓝主按钮（并修掉「主题切换会把主按钮改回描边」的连带缺陷）；
+  ⑦ 遮罩 0.35→0.45。**未纳入**：圆角统一到卡片（下一轮）、弹窗分区浅底卡、输入框真圆角、
+  以及变量安全的占位文案（现有 `_add_placeholder` 会把提示写进 Entry，弹窗输入框绑了 textvariable，
+  照搬会把提示语存成任务名，已主动跳过）。
+- 修订 19（圆角统一到卡片）：承接修订 18 的「未纳入」清单——把 KPI / 月历 / 表格容器 / 搜索框改 8px 圆角 `RoundedCard`，弹窗分区改圆角浅底卡，任务表表头 30→40，开关行 60→52，输入框改真圆角 `RoundedEntry`，并实现变量安全的占位文案（修掉修订 18 发现的「提示语被存成任务名」隐患）。新增 `tests/test_ui_polish_rev19.py`（12 例），pytest 累计 **285 例全绿**。
+- 修订 20~22 详见 `发布说明.md` / `CHANGELOG.md`；**修订 23（2026-09-22）**：默认时刻 `_default_time_str()` 由「下一个 5 分钟刻度」改为「下一个整点」（杜绝刚建即跑）；`TaskEditDialog.ACTIONS` 中「关机/重启」以注释禁用（UI 不再暴露，保留恢复清单），运行层 `DANGEROUS_ACTIONS`/`_ok` 二次确认与执行器分支保留为既有任务纵深防御；新增 `tests/test_dangerous_save_confirm.py`（5 例）+ 修正 `test_time_field.py`，pytest 累计 **315 例全绿**。
+- 修订 43（2026-09-29）：错过执行处理 **R1（回溯补跑）+ R5（全量跳过留痕）** 落地——`scheduler_core.collect_backlog` 回看最近 7 天日级任务、`executor._scan_backlog` 用 `history.json` 对账防重复跑、`task_scheduler` 补跑候选带真实漏跑日期写历史、跳过全量留痕；新增「回溯补跑天数（1–30，默认 7）」设置项。`APP_VERSION`：`V1.0.36` → `V1.0.37`。
+- 修订 1–15 的逐项明细见同目录 `发布说明.md` 与 `CHANGELOG.md`。
+
+【版本与特性】
+- V1.0.27 新增：顶部时间条（大时钟 + 距下个任务倒计时）+ 4 张 KPI 概览卡
+  （任务总数 / 启用中 / 今日待执行 / 近 7 日失败）、左侧月历面板（有任务日打点、
+  点击按日筛选）、任务行星期胶囊（按星期重复可视化）。
+- 沿用 V1.0.26：开机自动启动、全局暗色主题、卡片列表、DPAPI 密码加密。
+- 后续修订累积：主机标识（导出文件名与邮件可带标识）、导出/导入配置、默认导出目录
+  「程序运行目录\导出」、子进程工作目录回退、底栏按钮永不被挤、时间字段可键入。

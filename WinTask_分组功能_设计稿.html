@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WinTask · 任务分组功能 设计稿（V1.0.27 增量）</title>
+<style>
+:root{
+  --bg:#F5F6F8; --surface:#FFFFFF; --subtle:#F8FAFC; --border:#E6E8EC;
+  --text:#0F172A; --text2:#5B6577; --text3:#98A1B0;
+  --primary:#2563EB; --primary-soft:#EFF6FF; --primary-dark:#1D4ED8;
+  --ok:#16A34A; --ok-soft:#ECFDF3; --danger:#DC2626; --danger-soft:#FEF2F2;
+  --sb-bg:#0A1020; --sb-sel:#182236; --sb-fg:#93A1B5; --sb-fg-sel:#F8FAFC;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.6}
+.wrap{max-width:980px;margin:0 auto;padding:32px 24px 80px}
+h1{font-size:24px;margin:0 0 4px}
+h2{font-size:19px;margin:40px 0 12px;padding-bottom:8px;border-bottom:2px solid var(--border)}
+h3{font-size:15px;margin:22px 0 8px;color:var(--text2)}
+.sub{color:var(--text3);font-size:13px;margin-bottom:8px}
+.note{background:var(--primary-soft);border:1px solid #BFD3FB;border-radius:8px;padding:12px 16px;font-size:13px;color:#1E3A8A;margin:16px 0}
+.note b{color:#1E3A8A}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:18px 20px;margin:14px 0;box-shadow:0 1px 2px rgba(15,23,42,.04)}
+.tag{display:inline-block;font-size:11px;padding:2px 9px;border-radius:10px;font-weight:600}
+.tag.p0{background:var(--danger-soft);color:var(--danger)}
+.tag.p1{background:#FFF7ED;color:#C2410C}
+.tag.p2{background:var(--subtle);color:var(--text2)}
+table{width:100%;border-collapse:collapse;font-size:13px;margin:10px 0}
+th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;vertical-align:top}
+th{background:var(--subtle);color:var(--text2);font-weight:600}
+code{font-family:var(--mono);background:var(--subtle);padding:1px 5px;border-radius:4px;font-size:12.5px}
+pre{background:#0B1220;color:#E8EDF5;padding:14px 16px;border-radius:8px;overflow:auto;font-family:var(--mono);font-size:12.5px;line-height:1.55}
+pre .c{color:#6B7A90}
+pre .a{color:#34D399}
+pre .d{color:#F87171}
+pre .h{color:#93C5FD}
+ul,ol{margin:8px 0;padding-left:22px}
+li{margin:4px 0}
+.muted{color:var(--text3)}
+.seg{display:inline-flex;background:var(--primary-soft);border-radius:6px;overflow:hidden;border:1px solid var(--border)}
+.seg span{padding:5px 11px;font-size:12px;color:var(--text2)}
+.seg span.on{background:#fff;color:var(--primary);font-weight:600}
+.mock{display:flex;justify-content:center;margin:14px 0}
+.mock .frame{border:1px solid var(--border);border-radius:10px;overflow:hidden;background:#fff}
+.kpi-row{display:flex;gap:10px;margin:8px 0}
+.kpi{flex:1;border:1px solid var(--border);border-radius:8px;padding:10px 12px;background:#fff}
+.kpi .n{font-size:18px;font-weight:700}.kpi .l{font-size:10px;color:var(--text3);margin-top:3px}
+.tok{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.sw{width:54px;height:30px;border-radius:6px;border:1px solid var(--border);display:inline-flex;align-items:flex-end;justify-content:flex-start;padding:3px;font-size:9px;color:#fff}
+.check{list-style:none;padding-left:0}
+.check li{padding:6px 0;border-bottom:1px dashed var(--border);display:flex;gap:10px;align-items:flex-start}
+.check input{margin-top:4px}
+.q{background:#FFF7ED;border-left:4px solid #F59E0B;padding:10px 14px;border-radius:0 8px 8px 0;margin:10px 0}
+.q .rec{color:#C2410C;font-weight:600}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>WinTask · 任务分组功能 设计稿</h1>
+<div class="sub">增量功能设计（非整体改版）· 基于 V1.0.27 修订 20 源码 · 2026-09-21</div>
+
+<div class="note">
+<b>⚠️ 关于「图中信息功能」：</b>本条对话未收到图片附件，故按现有 WinTask UI 推断"分组"为
+<b>用户自定义分组</b>——把任务归入「备份任务 / 系统维护 / 未分组」等组，主列表内以可折叠分组标题呈现。
+若你图里指的是<b>侧栏分组导航树</b>或<b>按状态/动作/周期自动分组</b>，看完效果图告知，切换方案成本很低。
+</div>
+
+<h2>1. 诊断（现状里有什么、缺什么）</h2>
+<div class="card">
+<p>现有任务列表是<b>纯平铺</b>结构，没有任何分组维度：</p>
+<ul>
+<li>主区域工具栏（`task_scheduler.py:3562-3598`）：仅含 <code>搜索框</code> + <code>全部/已启用/已禁用</code> 分段筛选 + 右侧图标按钮（刷新/月历）。<b>无分组切换。</b></li>
+<li>任务渲染入口 <code>_refresh_list()</code>（<code>:4265</code>）→ <code>_get_filtered_tasks()</code>（<code>:4300</code>）→ <code>_make_task_row()</code>（<code>:4324</code>）：逐条平铺，<b>无分组头、无归并逻辑</b>。</li>
+<li>任务数据模型为 <code>list[dict]</code>，字段有 <code>name/action/path/enabled/id/repeat/days/time/...</code>（见 <code>scheduler_core.py:69-81</code>），<b>无 <code>group</code> 字段</b>。</li>
+<li>任务编辑对话框 <code>TaskEditDialog</code>（<code>:910</code>）：字段网格（标签 96px 右对齐 + 输入），<b>无"分组"字段</b>。</li>
+<li>配置读写：<code>_load_config()</code> 读 <code>data.get("tasks", [])</code>（<code>:5187</code>），<code>_save_config()</code> 写 <code>tasks</code>（<code>:5296</code>）；<b>顶层无 <code>groups</code> 容器</b>。</li>
+</ul>
+<p class="muted">结论：分组是"从零新增"的增量特性，而非改造既有控件；对现有平铺视图保持 100% 兼容（默认关闭分组模式即与现状一致）。</p>
+</div>
+
+<h2>2. 数据模型</h2>
+<div class="card">
+<h3>2.1 新增顶层配置键 <code>groups</code></h3>
+<pre><span class="c"># config.json 顶层新增（与 tasks 平级）</span>
+{
+  "tasks": [ ... ],
+  <span class="h">"groups": [</span>
+    {"id":"g_default", "name":"未分组", "order":0, "builtin":true},
+    {"id":"g_bak",     "name":"备份任务", "order":1},
+    {"id":"g_maint",   "name":"系统维护", "order":2}
+  <span class="h">]</span>,
+  "group_mode": "flat"   <span class="c">// "flat" | "grouped"，默认 flat（升级无感）</span>
+}</pre>
+<h3>2.2 任务 dict 新增字段 <code>group</code></h3>
+<pre><span class="c"># 每任务新增；缺省 = "g_default"（未分组）</span>
+{"name":"每日数据库备份", ..., <span class="h">"group":"g_bak"</span>}</pre>
+<h3>2.3 兼容性与默认值</h3>
+<table>
+<tr><th>场景</th><th>处理</th></tr>
+<tr><td>旧配置无 <code>groups</code> / 无 <code>group_mode</code></td><td>载入时补默认：仅 <code>g_default</code>；所有旧任务 <code>group</code> 归一为 <code>"g_default"</code></td></tr>
+<tr><td>任务 <code>group</code> 指向已删除分组</td><td>渲染前校正为 <code>"g_default"</code>，并记一行 INFO 日志</td></tr>
+<tr><td>升级后默认模式</td><td><code>group_mode="flat"</code> → 列表与升级前完全一致（<b>零观感变化</b>）</td></tr>
+</table>
+</div>
+
+<h2>3. 界面设计</h2>
+
+<h3>3.1 主窗口 · 「按分组」视图</h3>
+<p>工具栏搜索框右侧新增 <code>平铺 / 按分组</code> 分段；切到「按分组」后，任务表按 <code>groups.order</code> 归并，每组渲染可折叠标题（名称 + 数量徽章 + 管理入口），组内仍是现有四列任务行。搜索 / 状态筛选 / 月历日期筛选<b>叠加生效</b>（先筛选再分组）。</p>
+<div class="mock"><div class="frame">
+<div style="display:flex;width:700px;height:300px;font-family:system-ui,sans-serif;font-size:12px;color:#0F172A;background:#F5F6F8">
+  <div style="width:150px;background:#0A1020;color:#93A1B5;padding:14px 8px;font-size:12px">
+    <div style="width:42px;height:42px;border-radius:11px;background:#182236;margin:2px auto 16px;display:flex;align-items:center;justify-content:center;color:#F8FAFC;font-weight:600">WS</div>
+    <div style="padding:8px 10px;border-radius:8px;color:#93A1B5">＋ 新建任务</div>
+    <div style="padding:8px 10px;border-radius:8px;background:#182236;color:#F8FAFC">定时任务</div>
+    <div style="padding:8px 10px;border-radius:8px;color:#93A1B5">执行日志</div>
+    <div style="padding:8px 10px;border-radius:8px;color:#93A1B5">运行日志</div>
+    <div style="padding:8px 10px;border-radius:8px;color:#93A1B5">设置</div>
+  </div>
+  <div style="flex:1;display:flex;flex-direction:column;min-width:0">
+    <div style="display:flex;align-items:center;padding:11px 18px;border-bottom:1px solid #E6E8EC">
+      <div><div style="font-weight:600;font-size:15px">定时任务</div><div style="font-size:11px;color:#5B6577">共 5 个 · 已启用 4</div></div>
+      <div style="flex:1"></div>
+      <div style="background:#ECFDF3;color:#16A34A;padding:3px 10px;border-radius:20px;font-size:11px;margin-right:8px">● 运行中</div>
+      <div style="background:#2563EB;color:#fff;padding:6px 12px;border-radius:6px;font-size:12px">＋ 新建任务</div>
+    </div>
+    <div style="display:flex;gap:10px;padding:10px 18px">
+      <div style="background:#fff;border:1px solid #E6E8EC;border-radius:6px;padding:6px 10px;color:#98A1B0;width:150px">搜索...</div>
+      <div class="seg"><span>平铺</span><span class="on">按分组</span></div>
+      <div style="flex:1"></div>
+      <div style="display:flex;background:#F1F3F6;border-radius:6px;overflow:hidden"><span style="padding:6px 9px;font-size:11px;color:#5B6577" class="on" style="background:#fff;color:#0F172A;font-weight:600">全部</span><span style="padding:6px 9px;font-size:11px;color:#5B6577">已启用</span><span style="padding:6px 9px;font-size:11px;color:#5B6577">已禁用</span></div>
+    </div>
+    <div style="flex:1;background:#fff;margin:0 18px 10px;border:1px solid #E6E8EC;border-radius:8px;overflow:hidden">
+      <div style="display:flex;background:#F8FAFC;border-bottom:1px solid #E6E8EC;font-size:10px;color:#98A1B0;padding:7px 14px"><div style="flex:1">任务</div><div style="width:120px">计划</div><div style="width:74px">状态</div><div style="width:96px">操作</div></div>
+      <div style="display:flex;align-items:center;gap:8px;padding:9px 14px;background:#F8FAFC;border-bottom:1px solid #E6E8EC"><span style="color:#5B6577">▾</span><span style="font-weight:600">备份任务</span><span style="background:#EFF6FF;color:#2563EB;padding:2px 9px;border-radius:10px;font-size:10px">3</span><span style="margin-left:auto;color:#2563EB;font-size:11px">管理</span></div>
+      <div style="display:flex;align-items:center;padding:9px 14px;border-bottom:1px solid #F1F3F6"><div style="width:26px;height:26px;border-radius:6px;background:#EFF6FF;color:#2563EB;display:flex;align-items:center;justify-content:center;font-size:11px;margin-right:11px">启</div><div style="flex:1"><div style="font-weight:600">每日数据库备份</div><div style="font-size:10px;color:#98A1B0">14:30</div></div><div style="width:74px"><span style="font-size:10px;padding:2px 9px;border-radius:10px;background:#ECFDF3;color:#16A34A">已启用</span></div></div>
+      <div style="display:flex;align-items:center;padding:9px 14px;border-bottom:1px solid #F1F3F6"><div style="width:26px;height:26px;border-radius:6px;background:#EFF6FF;color:#2563EB;display:flex;align-items:center;justify-content:center;font-size:11px;margin-right:11px">启</div><div style="flex:1"><div style="font-weight:600">日志归档压缩</div><div style="font-size:10px;color:#98A1B0">02:00</div></div><div style="width:74px"><span style="font-size:10px;padding:2px 9px;border-radius:10px;background:#ECFDF3;color:#16A34A">已启用</span></div></div>
+      <div style="display:flex;align-items:center;gap:8px;padding:9px 14px;background:#F8FAFC"><span style="color:#5B6577">▸</span><span style="font-weight:600">系统维护</span><span style="background:#EFF6FF;color:#2563EB;padding:2px 9px;border-radius:10px;font-size:10px">2</span><span style="margin-left:auto;color:#2563EB;font-size:11px">管理</span></div>
+    </div>
+  </div>
+</div>
+</div></div>
+
+<h3>3.2 任务编辑对话框 · 新增「分组」字段</h3>
+<p>在「名称」下插入 96px 右对齐标签的「分组」下拉，选项为 <code>未分组 / 各分组名 / ＋新建分组…</code>；选「＋新建分组…」弹小窗即时建组并选入。现有字段网格风格不变。</p>
+<div class="mock"><div class="frame">
+<div style="width:460px;background:#fff;border-radius:10px;font-family:system-ui,sans-serif;font-size:12px">
+  <div style="display:flex;align-items:center;padding:13px 18px;border-bottom:1px solid #E6E8EC"><span style="font-weight:600;font-size:14px">编辑任务</span><span style="margin-left:auto;color:#98A1B0">✕</span></div>
+  <div style="padding:14px 18px">
+    <div style="display:grid;grid-template-columns:96px 1fr;align-items:center;margin-bottom:12px"><div style="text-align:right;padding-right:12px;color:#5B6577">名称</div><div style="border:1px solid #E6E8EC;border-radius:6px;padding:7px 10px">每日数据库备份</div></div>
+    <div style="display:grid;grid-template-columns:96px 1fr;align-items:center;margin-bottom:4px"><div style="text-align:right;padding-right:12px;color:#5B6577">分组</div><div style="border:1px solid #2563EB;box-shadow:0 0 0 3px #EFF6FF;border-radius:6px;padding:7px 10px;display:flex;justify-content:space-between"><span>备份任务</span><span style="color:#98A1B0;font-size:10px">▾</span></div></div>
+    <div style="font-size:10px;color:#98A1B0;margin:0 0 12px 108px">选「＋新建分组…」可即时建组</div>
+    <div style="display:grid;grid-template-columns:96px 1fr;align-items:center;margin-bottom:12px"><div style="text-align:right;padding-right:12px;color:#5B6577">动作</div><div style="border:1px solid #E6E8EC;border-radius:6px;padding:7px 10px;display:flex;justify-content:space-between"><span>启动</span><span style="color:#98A1B0;font-size:10px">▾</span></div></div>
+    <div style="display:grid;grid-template-columns:96px 1fr;align-items:center;margin-bottom:12px"><div style="text-align:right;padding-right:12px;color:#5B6577">程序 / 进程路径</div><div style="border:1px solid #E6E8EC;border-radius:6px;padding:7px 10px">C:\mysql\bin\mysqldump.exe</div></div>
+    <div style="display:grid;grid-template-columns:96px 1fr;align-items:center"><div style="text-align:right;padding-right:12px;color:#5B6577">计划</div><div style="border:1px solid #E6E8EC;border-radius:6px;padding:7px 10px">每周 周一至五 14:30</div></div>
+  </div>
+  <div style="display:flex;justify-content:flex-end;padding:12px 18px;border-top:1px solid #E6E8EC"><div style="background:#fff;border:1px solid #E6E8EC;padding:7px 16px;border-radius:6px;margin-left:8px">取消</div><div style="background:#2563EB;color:#fff;padding:7px 16px;border-radius:6px;margin-left:8px">保存</div></div>
+</div>
+</div></div>
+
+<h3>3.3 「管理分组」对话框</h3>
+<p>统一增 / 删 / 改 / 拖拽排序（↑↓）；删除分组时其下任务移回「未分组」并二次确认；<code>未分组</code> 为内置组不可删除（按钮置灰）。</p>
+<div class="mock"><div class="frame">
+<div style="width:440px;background:#fff;border-radius:10px;font-family:system-ui,sans-serif;font-size:12px">
+  <div style="display:flex;align-items:center;padding:13px 18px;border-bottom:1px solid #E6E8EC"><span style="font-weight:600;font-size:14px">管理分组</span><span style="margin-left:auto;color:#98A1B0">✕</span></div>
+  <div style="padding:14px 18px">
+    <div style="display:flex;justify-content:center;gap:6px;width:100%;background:#EFF6FF;color:#2563EB;border:1px dashed #93C5FD;border-radius:6px;padding:8px;margin-bottom:12px">＋ 新建分组</div>
+    <div style="display:flex;align-items:center;gap:8px;padding:9px 10px;border:1px solid #E6E8EC;border-radius:8px;margin-bottom:8px"><span style="color:#98A1B0">⠿</span><span style="font-weight:600;flex:1">备份任务</span><span style="font-size:10px;color:#98A1B0;background:#F1F3F6;padding:2px 8px;border-radius:10px">3 个任务</span><span style="color:#5B6577">↑</span><span style="color:#5B6577">↓</span><span style="color:#DC2626;font-size:11px;padding:3px 9px;border:1px solid #F1D4D4;border-radius:6px">删除</span></div>
+    <div style="display:flex;align-items:center;gap:8px;padding:9px 10px;border:1px solid #E6E8EC;border-radius:8px;margin-bottom:8px"><span style="color:#98A1B0">⠿</span><span style="font-weight:600;flex:1">系统维护</span><span style="font-size:10px;color:#98A1B0;background:#F1F3F6;padding:2px 8px;border-radius:10px">2 个任务</span><span style="color:#5B6577">↑</span><span style="color:#5B6577">↓</span><span style="color:#DC2626;font-size:11px;padding:3px 9px;border:1px solid #F1D4D4;border-radius:6px">删除</span></div>
+    <div style="display:flex;align-items:center;gap:8px;padding:9px 10px;border:1px solid #E6E8EC;border-radius:8px"><span style="color:#98A1B0">⠿</span><span style="font-weight:600;flex:1">未分组</span><span style="font-size:10px;color:#98A1B0;background:#F1F3F6;padding:2px 8px;border-radius:10px">0 个任务</span><span style="color:#5B6577">↑</span><span style="color:#5B6577">↓</span><span style="color:#98A1B0;font-size:11px;padding:3px 9px;border:1px solid #E6E8EC;border-radius:6px">删除</span></div>
+  </div>
+  <div style="display:flex;justify-content:space-between;align-items:center;padding:12px 18px;border-top:1px solid #E6E8EC"><span style="font-size:10px;color:#98A1B0">删除分组会将其下任务移回「未分组」</span><div><div style="background:#fff;border:1px solid #E6E8EC;padding:7px 16px;border-radius:6px;margin-left:8px;display:inline-block">关闭</div><div style="background:#2563EB;color:#fff;padding:7px 16px;border-radius:6px;margin-left:8px;display:inline-block">保存</div></div></div>
+</div>
+</div></div>
+
+<h2>4. 功能效果对比</h2>
+<table>
+<tr><th>维度</th><th>平铺（现状 / 默认）</th><th>按分组（新增）</th></tr>
+<tr><td>列表结构</td><td>所有任务连续平铺</td><td>按 <code>groups.order</code> 归并，组头可折叠</td></tr>
+<tr><td>长列表可读性</td><td>20+ 任务时滚动定位困难</td><td class="a">分组标题 + 数量，定位快</td></tr>
+<tr><td>批量语义（如"停用某类任务"）</td><td>需逐个找</td><td class="a">同组任务天然聚拢，配合右键可批量</td></tr>
+<tr><td>升级影响</td><td>不变</td><td>默认 flat，零观感变化</td></tr>
+<tr><td>推荐</td><td>—</td><td class="a"><b>推荐默认 flat，用户自行切「按分组」</b></td></tr>
+</table>
+
+<h2>5. 改动点逐行对照（接口兼容性）</h2>
+<div class="card">
+<pre><span class="h"># A. 工具栏新增分组分段（task_scheduler.py, 约 :3590 后）</span>
+<span class="d">- self._update_filter_pills()</span>
+<span class="a">+ self._update_filter_pills()</span>
+<span class="a">+ # 分组模式分段：平铺 / 按分组</span>
+<span class="a">+ gseg = tk.Frame(bar, bg=self._ui("sunken")); gseg.pack(side="left", padx=(12,0))</span>
+<span class="a">+ self.group_mode_buttons = {}</span>
+<span class="a">+ for key,label in [("flat","平铺"),("grouped","按分组")]:</span>
+<span class="a">+     b = tk.Label(gseg, text=label, ...); b.pack(side="left")</span>
+<span class="a">+     b.bind("<Button-1>", lambda e,k=key: self._set_group_mode(k))</span>
+<span class="a">+     self.group_mode_buttons[key]=b</span>
+
+<span class="h"># B. _refresh_list / _get_filtered_tasks（:4265 / :4300）</span>
+<span class="a">+ # 当 self.group_mode=="grouped"：把已筛选任务按 groups 归并，</span>
+<span class="a">+ # 每组先画 _make_group_header(g)，再画该组任务行；</span>
+<span class="a">+ # 其余逻辑（搜索/状态/月历筛选）完全复用，不改动 _make_task_row。</span>
+
+<span class="h"># C. 任务新增 group 字段（_add_task 构造 new_task 处，约 :4617 前）</span>
+<span class="a">+ new_task = {"name":..., ..., "group": self._current_group or "g_default"}</span>
+
+<span class="h"># D. TaskEditDialog 新增分组字段（class :910，_collect 处）</span>
+<span class="a">+ self.group_var = tk.StringVar(value=task.get("group","g_default"))</span>
+<span class="a">+ # 字段网格内插入「分组」下拉（含 ＋新建分组…）</span>
+<span class="a">+ result["group"] = self.group_var.get()</span>
+
+<span class="h"># E. 配置读写（_load_config :5187 / _save_config :5296）</span>
+<span class="a">+ self.groups = data.get("groups", [DEFAULT_GROUPS])</span>
+<span class="a">+ self.group_mode = data.get("group_mode", "flat")</span>
+<span class="a">+ payload["groups"] = self.groups; payload["group_mode"] = self.group_mode</span>
+</pre>
+<p class="muted">接口兼容性：<code>TaskEditDialog.result</code> 仅新增 <code>group</code> 键，旧调用方取其它键不变；配置新增 <code>groups</code>/<code>group_mode</code> 两个可选键，旧配置缺省自动补，<b>无破坏性变更</b>。</p>
+</div>
+
+<h2>6. 字段校验 / 边界与异常表</h2>
+<table>
+<tr><th>场景</th><th>处理</th></tr>
+<tr><td>分组名空白 / 重复</td><td>新建时校验：去空格后非空、不与现有组重名，否则提示且不建</td></tr>
+<tr><td>任务 <code>group</code> 指向已删分组</td><td>渲染前校正为 <code>g_default</code> + 记 INFO 日志</td></tr>
+<tr><td>删除非空分组</td><td>组内任务批量移回 <code>g_default</code>，弹二次确认</td></tr>
+<tr><td>「未分组」组</td><td>内置 <code>builtin:true</code>，不可改名 / 不可删除（按钮置灰）</td></tr>
+<tr><td>折叠状态持久化</td><td>折叠态存内存（不写盘），重启恢复全展开；如需持久再议</td></tr>
+<tr><td>「按分组」+ 搜索无结果</td><td>显示现有"没有匹配的任务"空态，不画任何组头</td></tr>
+</table>
+
+<h2>7. 落地矩阵 + 分期</h2>
+<table>
+<tr><th>需求</th><th>实现路径（tkinter）</th><th>难度</th><th>分期</th></tr>
+<tr><td>分组切换分段控件</td><td>复用现有 <code>seg</code> 样式（<code>:3580</code> 同款 Frame+Label）</td><td>低</td><td><span class="tag p0">P0</span></td></tr>
+<tr><td>可折叠分组标题</td><td>新增 <code>_make_group_header</code>，点击 toggle 显隐该组行（destroy/重建或 pack_forget）</td><td>低</td><td><span class="tag p0">P0</span></td></tr>
+<tr><td>任务 group 字段 + 编辑下拉</td><td><code>TaskEditDialog</code> 插入字段，选项来自 <code>self.groups</code></td><td>低</td><td><span class="tag p0">P0</span></td></tr>
+<tr><td>配置 groups / group_mode 读写</td><td><code>_load_config</code> / <code>_save_config</code> 加可选键 + 缺省补</td><td>低</td><td><span class="tag p0">P0</span></td></tr>
+<tr><td>管理分组对话框</td><td>新建 <code>GroupManagerDialog(ThemedDialog)</code>，↑↓ 改 order、删除移回未分组</td><td>中</td><td><span class="tag p1">P1</span></td></tr>
+<tr><td>KPI「分组数」卡片</td><td><code>_build_kpi_row</code> 第四张卡改显示分组数（或新增）</td><td>低</td><td><span class="tag p1">P1</span></td></tr>
+<tr><td>拖拽排序（↑↓ 之外）</td><td>tkinter 拖拽需自绘，成本高；先用 ↑↓ 顶替</td><td>高</td><td><span class="tag p2">P2</span></td></tr>
+<tr><td>折叠态持久化</td><td>需扩展配置结构，非必需</td><td>低</td><td><span class="tag p2">P2</span></td></tr>
+</table>
+
+<h2>8. 验收清单</h2>
+<ul class="check">
+<li><input type="checkbox"> 全新安装 / 升级旧配置：默认 flat，列表与升级前完全一致</li>
+<li><input type="checkbox"> 切「按分组」：任务按 groups.order 归并，组头显示名称 + 数量徽章</li>
+<li><input type="checkbox"> 点击组头折叠 / 展开正常，组内行显隐正确</li>
+<li><input type="checkbox"> 搜索 + 状态筛选 + 月历日期筛选在分组模式下仍叠加生效</li>
+<li><input type="checkbox"> 编辑任务可改分组；新建任务默认进当前组或「未分组」</li>
+<li><input type="checkbox"> 管理分组：新建 / 改名 / ↑↓ 排序 / 删除（移回未分组 + 二次确认）</li>
+<li><input type="checkbox"> 「未分组」不可删除、不可改名</li>
+<li><input type="checkbox"> 配置落盘含 groups / group_mode；重新打开后分组结构保留</li>
+</ul>
+
+<h2>9. 待确认问题（产品决策，附推荐）</h2>
+<div class="q"><b>Q1 · 分组维度？</b><br>推荐 <b>用户自定义分组</b>（本稿）。替代：按状态/动作/周期自动分组（无需维护组，但不可自定义命名）。<span class="rec">推荐自定义</span></div>
+<div class="q"><b>Q2 · 分组 UI 落点？</b><br>推荐 <b>列表内可折叠分组标题</b>（本稿，最小改动、零破坏）。替代：<b>侧栏分组导航树</b>（像文件夹树，需重排现有 5 项侧栏，改动面更大）。<span class="rec">推荐列表内分组</span></div>
+<div class="q"><b>Q3 · 升级默认？</b><br>推荐 <b>group_mode="flat"</b>（升级后观感零变化，用户手动开启分组）。替代：默认 grouped（升级即变样，老用户可能困惑）。<span class="rec">推荐 flat 默认</span></div>
+<div class="q"><b>Q4 · 折叠态是否持久化？</b><br>推荐 <b>不持久</b>（重启全展开，P2 再议）。替代：写盘记住每个组的折叠态。</div>
+
+<h2>10. 保留清单（本方案明确不动）</h2>
+<ul>
+<li>现有<b>平铺视图</b>与四列任务行样式、行内操作（编辑/复制/启用/禁用/删除/历史）。</li>
+<li>侧栏 5 项菜单（新建任务/定时任务/执行日志/运行日志/设置）与底部 logo + 状态。</li>
+<li>KPI 行前 3 张卡（任务总数/已启用/今日执行）的现有算法与样式。</li>
+<li>搜索、状态分段、月历日期筛选的全部既有逻辑。</li>
+<li>配置 <code>tasks</code> 结构与 <code>TaskEditDialog.result</code> 除 <code>group</code> 外的所有字段。</li>
+</ul>
+
+<p class="muted" style="margin-top:30px">— 设计稿结束 · 确认方案后进入编码（建议 P0 四步先落地，再补 P1 管理对话框与 KPI）</p>
+</div>
+</body>
+</html>
